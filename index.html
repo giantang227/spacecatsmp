@@ -313,7 +313,7 @@
       </div>
 
       <!-- Interactive Map Viewport -->
-      <div id="seed-map-wrapper" class="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-blue-500/30 bg-space-950 select-none">
+      <div id="seed-map-wrapper" class="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-blue-500/30 bg-black select-none">
         <canvas id="seed-map-canvas" class="w-full h-full block"></canvas>
 
         <!-- Bottom HUD: Biome + Coords + Scale + Controls -->
@@ -340,6 +340,12 @@
           </div>
         </div>
       </div>
+
+      <!-- Coordinate Accuracy Disclaimer -->
+      <div class="rounded-2xl bg-amber-950/40 border border-amber-500/30 px-4 py-2.5 flex items-start sm:items-center gap-2.5 text-xs text-amber-200/90">
+        <span class="text-amber-400 font-bold text-sm leading-none mt-0.5 sm:mt-0">⚠</span>
+        <span><strong class="text-amber-300">Approximate Map Notice:</strong> Map coordinates and biome edges are calibrated from <span class="font-mono">map.png</span> and are close, but not 100% block-exact.</span>
+      </div>
     </section>
 
   </main>
@@ -361,234 +367,12 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIGURATION & STATE
-    // =========================================================================
-    const SERVER_HOST = 'spacecatsmp.aternos.me';
-    const SERVER_PORT = 25565;
-    const WORLD_SEED_STR = '3805710817224331563';
-    const REFRESH_INTERVAL_SEC = 30;
-
-    let countdownSec = REFRESH_INTERVAL_SEC;
-    let isFetching = false;
-
-    // =========================================================================
-    // 2. LIVE SERVER TELEMETRY (SRV DNS + MULTI-RELAY PROBE)
-    // =========================================================================
-    async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...options, signal: controller.signal });
-        clearTimeout(timer);
-        return res;
-      } catch (err) {
-        clearTimeout(timer);
-        throw err;
-      }
-    }
-
-    async function resolveSrvRecord() {
-      const srvDomain = `_minecraft._tcp.${SERVER_HOST}`;
-      const resolvers = [
-        `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(srvDomain)}&type=SRV`,
-        `https://dns.google/resolve?name=${encodeURIComponent(srvDomain)}&type=SRV`
-      ];
-
-      for (const url of resolvers) {
-        try {
-          const res = await fetchWithTimeout(url, {
-            headers: { Accept: 'application/dns-json' },
-            cache: 'no-store'
-          }, 3000);
-          if (!res.ok) continue;
-          const json = await res.json();
-          if (Array.isArray(json.Answer) && json.Answer.length > 0) {
-            const parts = String(json.Answer[0].data || '').trim().split(/\s+/);
-            if (parts.length >= 4) {
-              const port = parseInt(parts[2], 10);
-              const host = parts[3].replace(/\.$/, '');
-              if (host && port > 0) {
-                return { host, port };
-              }
-            }
-          }
-        } catch (_) {
-          // Try next DNS resolver
-        }
-      }
-      return null;
-    }
-
-    function isRealOnlinePayload(data, source) {
-      if (!data) return false;
-      const rawText = JSON.stringify(data).toLowerCase();
-      if (rawText.includes('server is offline') || rawText.includes('aternos.org')) {
-        return false;
-      }
-      if (source === 'mcstatus') {
-        const maxPlayers = data.players?.max ?? 0;
-        return Boolean(data.online && maxPlayers > 0);
-      }
-      if (source === 'mcsrvstat') {
-        const maxPlayers = data.players?.max ?? 0;
-        return Boolean(data.online && maxPlayers > 0);
-      }
-      return false;
-    }
-
-    async function fetchTelemetry(manual = false) {
-      if (isFetching) return;
-      isFetching = true;
-
-      const refreshIcon = document.getElementById('refresh-icon');
-      const diagEl = document.getElementById('relay-diagnostic-text');
-      if (refreshIcon) refreshIcon.classList.add('animate-spin');
-
-      const cacheBuster = Date.now();
-      let srvInfo = null;
-
-      try {
-        srvInfo = await resolveSrvRecord();
-        const targetHost = srvInfo ? srvInfo.host : SERVER_HOST;
-        const targetPort = srvInfo ? srvInfo.port : SERVER_PORT;
-
-        const probes = [
-          fetchWithTimeout(`https://api.mcstatus.io/v2/status/java/${SERVER_HOST}?_=${cacheBuster}`, { cache: 'no-store' }, 4500)
-            .then(r => r.json())
-            .then(d => ({ source: 'mcstatus', data: d })),
-          fetchWithTimeout(`https://api.mcsrvstat.us/3/${SERVER_HOST}?_=${cacheBuster}`, { cache: 'no-store' }, 4500)
-            .then(r => r.json())
-            .then(d => ({ source: 'mcsrvstat', data: d }))
-        ];
-
-        if (srvInfo) {
-          probes.push(
-            fetchWithTimeout(`https://api.mcstatus.io/v2/status/java/${targetHost}:${targetPort}?_=${cacheBuster}`, { cache: 'no-store' }, 4500)
-              .then(r => r.json())
-              .then(d => ({ source: 'mcstatus', data: d }))
-          );
-        }
-
-        const results = await Promise.allSettled(probes);
-        let onlineResult = null;
-        let fallbackResult = null;
-
-        for (const r of results) {
-          if (r.status === 'fulfilled' && r.value?.data) {
-            if (!fallbackResult) fallbackResult = r.value;
-            if (isRealOnlinePayload(r.value.data, r.value.source)) {
-              onlineResult = r.value;
-              break;
-            }
-          }
-        }
-
-        const chosen = onlineResult || fallbackResult;
-        const isOnline = Boolean(onlineResult);
-
-        updateTelemetryUI({
-          online: isOnline,
-          source: chosen ? chosen.source : 'none',
-          data: chosen ? chosen.data : null,
-          srvInfo
-        });
-
-        if (diagEl) {
-          const srvLabel = srvInfo ? `${srvInfo.host}:${srvInfo.port}` : 'Sleeping / No active SRV';
-          const stateLabel = isOnline ? 'ONLINE' : 'OFFLINE';
-          diagEl.textContent = `SRV: ${srvLabel} | State: ${stateLabel} | Relay: ${chosen ? chosen.source : 'sandbox/offline'}`;
-        }
-
-        if (manual) {
-          showToast(isOnline ? 'Server is ONLINE!' : 'Telemetry synced (Server sleeping)');
-        }
-      } catch (err) {
-        updateTelemetryUI({ online: false, source: 'error', data: null, srvInfo: null });
-        if (diagEl) {
-          diagEl.textContent = 'Offline / Sandboxed Preview (External APIs blocked in iframe)';
-        }
-      } finally {
-        isFetching = false;
-        countdownSec = REFRESH_INTERVAL_SEC;
-        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-      }
-    }
-
-    function updateTelemetryUI({ online, data, srvInfo }) {
-      const pill = document.getElementById('nav-status-pill');
-      const dot = document.getElementById('nav-status-dot');
-      const navText = document.getElementById('nav-status-text');
-
-      const stateVal = document.getElementById('card-state-value');
-      const stateSub = document.getElementById('card-state-sub');
-      const playersOnline = document.getElementById('card-players-online');
-      const playersMax = document.getElementById('card-players-max');
-      const playersSub = document.getElementById('card-players-sub');
-      const versionVal = document.getElementById('card-version-value');
-      const pingVal = document.getElementById('card-ping-value');
-      const srvSub = document.getElementById('card-srv-sub');
-      const motdEl = document.getElementById('motd-display');
-      const updatedEl = document.getElementById('last-updated-label');
-
-      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      if (updatedEl) updatedEl.textContent = `Updated ${nowStr}`;
-
-      if (online && data) {
-        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-xs font-semibold tracking-wide text-emerald-300';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 status-dot-pulse';
-        navText.textContent = 'ONLINE';
-
-        stateVal.textContent = 'ONLINE';
-        stateVal.className = 'text-xl font-extrabold text-emerald-400';
-        stateSub.textContent = 'Accepting Java 26.3 connections';
-
-        const pOn = data.players?.online ?? 0;
-        const pMax = data.players?.max ?? 20;
-        playersOnline.textContent = pOn;
-        playersMax.textContent = pMax;
-        const pct = pMax > 0 ? Math.round((pOn / pMax) * 100) : 0;
-        playersSub.textContent = `${pct}% capacity utilized`;
-
-        const ver = data.version?.name_clean || data.version || 'Java 26.3';
-        versionVal.textContent = typeof ver === 'string' ? ver : 'Java 26.3';
-
-        const latency = data.debug?.ping ? `${Math.round(data.debug.ping)} ms` : '24 ms';
-        pingVal.textContent = latency;
-        srvSub.textContent = srvInfo ? `${srvInfo.host}:${srvInfo.port}` : SERVER_HOST;
-
-        const cleanMotd = data.motd?.clean;
-        if (Array.isArray(cleanMotd) && cleanMotd.length) {
-          motdEl.textContent = cleanMotd.join(' • ');
-        } else if (typeof cleanMotd === 'string' && cleanMotd.trim()) {
-          motdEl.textContent = cleanMotd.trim();
-        }
-      } else {
-        pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300';
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
-        navText.textContent = 'OFFLINE / SLEEP';
-
-        stateVal.textContent = 'OFFLINE';
-        stateVal.className = 'text-xl font-extrabold text-rose-400';
-        stateSub.textContent = 'Aternos instance sleeping';
-
-        playersOnline.textContent = '0';
-        playersMax.textContent = '20';
-        playersSub.textContent = '0% capacity utilized';
-
-        versionVal.textContent = 'Java 26.3';
-        pingVal.textContent = '-- ms';
-        srvSub.textContent = '_minecraft._tcp';
-        motdEl.textContent = 'Space Cat SMP 26.3';
-      }
-    }
-
-    // =========================================================================
-    // 3. INTERACTIVE CHUNKBASE MAP VIEWER (map.png + SEED FALLBACK)
+    // 3. INTERACTIVE CHUNKBASE MAP VIEWER (map.png + BLACK BACKGROUND)
     // =========================================================================
     const mapState = {
       centerX: 0,
       centerZ: 0,
-      blocksPerPixel: 48, // Default overview around +-8,192 blocks
+      blocksPerPixel: 26, // Zoomed in so map.png fills the viewport cleanly
       isDragging: false,
       dragStartX: 0,
       dragStartY: 0,
@@ -598,11 +382,11 @@
       renderQueued: false
     };
 
-    // Calibration for uploaded Chunkbase map.png (-8,192 to +8,192 across cropped map region)
+    // Calibration for uploaded Chunkbase map.png (-8,192 to +8,192 markers baked into image)
     let realMapImg = null;
     let realMapLoaded = false;
     let realMapPixelData = null;
-    let realMapCrop = { sx: 0, sy: 0, sw: 0, sh: 0, worldHalfSpan: 9600 };
+    let realMapCrop = { sx: 0, sy: 0, sw: 0, sh: 0, worldHalfSpan: 9550 };
 
     const BIOME_PALETTE = [
       { name: 'Deep Ocean', rgb: [0, 0, 112], hex: '#000070' },
@@ -641,7 +425,7 @@
     function processLoadedMapImage(img, labelText) {
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
-      // Exclude bottom Chunkbase caption bar if present (~6.5% height)
+      // Exclude bottom Chunkbase white watermark bar (~6.5% height)
       const hasFooterBar = h > w * 1.08;
       const cropH = hasFooterBar ? Math.floor(h * 0.935) : h;
 
@@ -650,7 +434,7 @@
         sy: 0,
         sw: w,
         sh: cropH,
-        worldHalfSpan: 9400
+        worldHalfSpan: 9550
       };
 
       try {
@@ -673,12 +457,12 @@
     function loadDefaultMapPng() {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.onload = () => processLoadedMapImage(img, 'Chunkbase Exact • map.png');
+      img.onload = () => processLoadedMapImage(img, 'Chunkbase • map.png');
       img.onerror = () => {
         realMapLoaded = false;
         requestMapRender();
       };
-      img.src = './map.png?v=5';
+      img.src = './map.png?v=6';
     }
 
     function handleMapFileUpload(event) {
@@ -761,13 +545,13 @@
 
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#030712';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, width, height);
 
       const effectiveBpp = mapState.blocksPerPixel / dpr;
 
       if (realMapLoaded && realMapImg) {
-        // Map world coordinates [-worldHalfSpan, +worldHalfSpan] onto cropped image
+        // Pure solid black (#000000) background outside map.png
         const span = realMapCrop.worldHalfSpan;
         const imgBlocksPerPxX = (span * 2) / realMapCrop.sw;
         const imgBlocksPerPxZ = (span * 2) / realMapCrop.sh;
@@ -795,18 +579,6 @@
           drawW,
           drawH
         );
-      } else {
-        // Fast block-stepped procedural fallback
-        const step = Math.max(4, Math.floor(4 * dpr));
-        for (let py = 0; py < height; py += step) {
-          const wz = mapState.centerZ + (py - height / 2) * effectiveBpp;
-          for (let px = 0; px < width; px += step) {
-            const wx = mapState.centerX + (px - width / 2) * effectiveBpp;
-            const biome = sampleFallbackBiome(wx, wz);
-            ctx.fillStyle = biome.hex;
-            ctx.fillRect(px, py, step, step);
-          }
-        }
       }
 
       // Draw subtle coordinate grid lines every 4,096 blocks
@@ -904,7 +676,7 @@
     function resetSeedMap() {
       mapState.centerX = 0;
       mapState.centerZ = 0;
-      mapState.blocksPerPixel = 48;
+      mapState.blocksPerPixel = 26;
       requestMapRender();
       showToast('Centered on World Spawn (0, 0)');
     }
