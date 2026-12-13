@@ -110,32 +110,33 @@
                     <!-- 8x8 Pixel Minecraft Tabby Cat Head SVG -->
                     <svg viewBox="0 0 8 8" class="w-full h-full" shape-rendering="crispEdges">
                         <!-- Base Grey Fur -->
-                        <rect width="8" height="8" fill="#6b7280"/>
+                        <rect width="8" height="8" fill="#78797d"/>
                         <!-- Top Forehead Stripes -->
-                        <rect x="1" y="0" width="2" height="1" fill="#374151"/>
-                        <rect x="5" y="0" width="2" height="1" fill="#374151"/>
-                        <rect x="3" y="1" width="2" height="1" fill="#374151"/>
+                        <rect x="0" y="0" width="1" height="1" fill="#3a393d"/>
+                        <rect x="3" y="0" width="2" height="1" fill="#3a393d"/>
+                        <rect x="7" y="0" width="1" height="1" fill="#3a393d"/>
+                        <rect x="1" y="1" width="6" height="1" fill="#3a393d"/>
                         <!-- Side Cheek Stripes -->
-                        <rect x="0" y="3" width="1" height="3" fill="#374151"/>
-                        <rect x="7" y="3" width="1" height="3" fill="#374151"/>
-                        <!-- Left Eye (White top, Green bottom, Black pupil) -->
-                        <rect x="1" y="3" width="1" height="1" fill="#ffffff"/>
-                        <rect x="1" y="4" width="1" height="1" fill="#84cc16"/>
-                        <rect x="2" y="3" width="1" height="2" fill="#090d16"/>
-                        <!-- Right Eye (Black pupil, White top, Green bottom) -->
-                        <rect x="5" y="3" width="1" height="2" fill="#090d16"/>
-                        <rect x="6" y="3" width="1" height="1" fill="#ffffff"/>
-                        <rect x="6" y="4" width="1" height="1" fill="#84cc16"/>
+                        <rect x="0" y="3" width="1" height="3" fill="#3a393d"/>
+                        <rect x="7" y="3" width="1" height="3" fill="#3a393d"/>
+                        <!-- Left Eye -->
+                        <rect x="1" y="3" width="1" height="1" fill="#f7f7f7"/>
+                        <rect x="1" y="4" width="1" height="1" fill="#77d655"/>
+                        <rect x="2" y="3" width="1" height="2" fill="#101010"/>
+                        <!-- Right Eye -->
+                        <rect x="5" y="3" width="1" height="2" fill="#101010"/>
+                        <rect x="6" y="3" width="1" height="1" fill="#f7f7f7"/>
+                        <rect x="6" y="4" width="1" height="1" fill="#77d655"/>
                         <!-- White Muzzle Cheeks -->
-                        <rect x="1" y="5" width="2" height="2" fill="#f3f4f6"/>
-                        <rect x="5" y="5" width="2" height="2" fill="#f3f4f6"/>
+                        <rect x="2" y="5" width="1" height="2" fill="#f7f7f7"/>
+                        <rect x="5" y="5" width="1" height="2" fill="#f7f7f7"/>
                         <!-- Pink Nose -->
-                        <rect x="3" y="5" width="2" height="1" fill="#f472b6"/>
+                        <rect x="3" y="5" width="2" height="1" fill="#f88692"/>
                         <!-- Dark Mouth & White Chin -->
-                        <rect x="3" y="6" width="2" height="1" fill="#374151"/>
-                        <rect x="3" y="7" width="2" height="1" fill="#f3f4f6"/>
-                        <rect x="2" y="7" width="1" height="1" fill="#4b5563"/>
-                        <rect x="5" y="7" width="1" height="1" fill="#4b5563"/>
+                        <rect x="3" y="6" width="2" height="1" fill="#3a393d"/>
+                        <rect x="2" y="7" width="1" height="1" fill="#3a393d"/>
+                        <rect x="3" y="7" width="2" height="1" fill="#f7f7f7"/>
+                        <rect x="5" y="7" width="1" height="1" fill="#3a393d"/>
                     </svg>
                 </div>
                 <span class="font-pixel text-sm sm:text-base tracking-wider text-white pixel-shadow">SPACE CAT SMP</span>
@@ -494,60 +495,7 @@
         let countdown = 30;
         let timerInterval = null;
 
-        // Custom Toast Notification System (Replaces alert())
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bgColor = type === 'success' ? 'bg-blue-600/95 border-blue-400' : 'bg-sky-600/95 border-sky-400';
-            const icon = type === 'success' ? 'fa-circle-check' : 'fa-circle-info';
-            
-            toast.className = `${bgColor} border text-white px-4 py-3 rounded-xl shadow-xl backdrop-blur-md text-xs font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-4 opacity-0`;
-            toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${message}</span>`;
-            
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-4', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('translate-y-4', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // Clipboard Copy Function using execCommand fallback for iFrame compatibility
-        function copyToClipboard(text, label) {
-            const textArea = document.createElement("textarea");
-            textArea.value = text;
-            textArea.style.position = "fixed";
-            textArea.style.left = "-999999px";
-            document.body.appendChild(textArea);
-            textArea.select();
-            try {
-                document.execCommand('copy');
-                showToast(`${label} copied to clipboard!`);
-            } catch (err) {
-                showToast(`Failed to copy ${label}. Please copy manually.`, 'info');
-            }
-            document.body.removeChild(textArea);
-        }
-
-        // Format Minecraft MOTD safely and prevent Aternos ad-banner wrapping issues
-        function formatMotd(motdObj) {
-            if (!motdObj) return '<span class="text-slate-400 italic">No MOTD broadcast received.</span>';
-            
-            const cleanLines = motdObj.clean && Array.isArray(motdObj.clean) ? motdObj.clean : [];
-            const fullClean = cleanLines.join(' ').toLowerCase();
-
-            // Clean up Aternos default hibernation/ad MOTD so it renders neatly without broken inline spans
-            if (fullClean.includes('this server is offline')) {
-                return `
-                    <div class="space-y-1">
-                        <div class="text-rose-400 font-bold flex items-center gap-2">
-                            <i class="fa-solid fa-power-off"></i> This server is offline.
-                        </div>
-                        <div class="text-slate-400 text-xs">
-        // Fetch Telemetry from public Minecraft Server Status APIs (with cache-busting & fast sync)
+        // Fetch Telemetry from multiple live Minecraft Server Status APIs (fastest-online wins)
         async function fetchTelemetry(manualTrigger = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             if (refreshIcon) refreshIcon.classList.add('fa-spin');
@@ -556,45 +504,98 @@
             const cacheBuster = Date.now();
 
             try {
-                // Use mcstatus.io first for near-instant 15s-fresh updates, plus mcsrvstat.us for deep SRV diagnostics
-                const [mcStatusRes, mcsrvRes] = await Promise.allSettled([
-                    fetch(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}?_=${cacheBuster}`, { cache: 'no-store' }),
-                    fetch(`https://api.mcsrvstat.us/3/${SERVER_IP}?_=${cacheBuster}`, { cache: 'no-store' })
+                // Query 3 independent relays simultaneously so Aternos boot transitions aren't stuck on one CDN cache
+                const [mcStatusRes, minetoolsRes, mcsrvRes] = await Promise.allSettled([
+                    fetch(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}?t=${cacheBuster}`, { cache: 'no-store' }),
+                    fetch(`https://api.minetools.eu/ping/${SERVER_IP}/25565?t=${cacheBuster}`, { cache: 'no-store' }),
+                    fetch(`https://api.mcsrvstat.us/3/${SERVER_IP}?t=${cacheBuster}`, { cache: 'no-store' })
                 ]);
 
                 const latency = Math.round(performance.now() - startTime);
                 let fbData = null;
+                let mtData = null;
                 let primaryData = null;
 
                 if (mcStatusRes.status === 'fulfilled' && mcStatusRes.value.ok) {
                     fbData = await mcStatusRes.value.json();
                 }
+                if (minetoolsRes.status === 'fulfilled' && minetoolsRes.value.ok) {
+                    const rawMt = await minetoolsRes.value.json();
+                    if (rawMt && !rawMt.error && rawMt.version) {
+                        mtData = rawMt;
+                    }
+                }
                 if (mcsrvRes.status === 'fulfilled' && mcsrvRes.value.ok) {
                     primaryData = await mcsrvRes.value.json();
                 }
 
-                if (!fbData && !primaryData) {
+                if (!fbData && !mtData && !primaryData) {
                     throw new Error('All telemetry relays unreachable');
                 }
 
-                // Merge freshest live online/player state from mcstatus.io with deep DNS/SRV data from mcsrvstat.us
-                const isOnlineLive = fbData ? fbData.online : (primaryData && primaryData.online);
+                // Helper to detect if a response is truly online vs Aternos offline placeholder
+                const checkLiveOnline = (verStr, motdStr, onlineFlag) => {
+                    if (!onlineFlag) return false;
+                    const v = (verStr || '').toLowerCase();
+                    const m = (motdStr || '').toLowerCase();
+                    if (v.includes('offline') || m.includes('this server is offline') || m.includes('server not found')) {
+                        return false;
+                    }
+                    return true;
+                };
+
+                const fbOnline = fbData ? checkLiveOnline(fbData.version?.name_clean, fbData.motd?.clean, fbData.online) : false;
+                const mtOnline = mtData ? checkLiveOnline(mtData.version?.name, mtData.description, true) : false;
+                const prOnline = primaryData ? checkLiveOnline(primaryData.version, primaryData.motd?.clean?.join(' '), primaryData.online) : false;
+
+                const isOnlineLive = fbOnline || mtOnline || prOnline;
+
+                // Pick freshest online source if available
+                const bestVersion = (mtOnline && mtData.version?.name)
+                    || (fbOnline && fbData.version?.name_clean)
+                    || (prOnline && primaryData.version)
+                    || (fbData && fbData.version?.name_clean)
+                    || (primaryData && primaryData.version)
+                    || 'Java 26.3';
+
+                const bestPlayersOnline = mtOnline ? (mtData.players?.online ?? 0)
+                    : fbOnline ? (fbData.players?.online ?? 0)
+                    : prOnline ? (primaryData.players?.online ?? 0)
+                    : 0;
+
+                const bestPlayersMax = mtOnline ? (mtData.players?.max ?? 20)
+                    : fbOnline ? (fbData.players?.max ?? 20)
+                    : prOnline ? (primaryData.players?.max ?? 20)
+                    : 20;
+
+                const bestPlayerList = (mtOnline && mtData.players?.sample?.length) ? mtData.players.sample
+                    : (fbData?.players?.list?.length) ? fbData.players.list
+                    : (primaryData?.players?.list?.length) ? primaryData.players.list
+                    : [];
+
+                const bestMotdClean = (mtOnline && mtData.description) ? String(mtData.description).replace(/§[0-9a-fk-or]/gi, '')
+                    : (fbData?.motd?.clean) ? fbData.motd.clean
+                    : (primaryData?.motd?.clean) ? primaryData.motd.clean.join('\n')
+                    : '';
+
                 const mergedData = {
                     online: isOnlineLive,
                     hostname: (fbData && fbData.host) || (primaryData && primaryData.hostname) || SERVER_IP,
                     ip: (fbData && fbData.ip_address) || (primaryData && primaryData.ip) || 'Aternos Cloud',
                     port: (fbData && fbData.port) || (primaryData && primaryData.port) || 25565,
-                    version: (fbData && fbData.version && fbData.version.name_clean) || (primaryData && primaryData.version) || 'Java 26.3',
-                    protocol: (fbData && fbData.version) ? { version: fbData.version.protocol } : (primaryData ? primaryData.protocol : null),
+                    version: bestVersion,
+                    protocol: (mtOnline && mtData.version?.protocol) ? { version: mtData.version.protocol }
+                        : (fbData && fbData.version) ? { version: fbData.version.protocol }
+                        : (primaryData ? primaryData.protocol : null),
                     software: (fbData && fbData.software) || (primaryData && primaryData.software) || 'Vanilla / Paper',
-                    players: (fbData && fbData.players) ? {
-                        online: fbData.players.online,
-                        max: fbData.players.max,
-                        list: (fbData.players.list && fbData.players.list.length > 0) ? fbData.players.list : (primaryData && primaryData.players ? primaryData.players.list : [])
-                    } : (primaryData && primaryData.players ? primaryData.players : { online: 0, max: 20, list: [] }),
-                    motd: (fbData && fbData.motd && fbData.motd.clean) ? {
-                        clean: fbData.motd.clean.split('\n'),
-                        html: fbData.motd.html ? fbData.motd.html.split('\n') : [fbData.motd.clean]
+                    players: {
+                        online: bestPlayersOnline,
+                        max: bestPlayersMax,
+                        list: bestPlayerList
+                    },
+                    motd: bestMotdClean ? {
+                        clean: bestMotdClean.split('\n'),
+                        html: (fbData?.motd?.html && fbOnline) ? fbData.motd.html.split('\n') : bestMotdClean.split('\n')
                     } : (primaryData ? primaryData.motd : null),
                     eula_blocked: fbData ? fbData.eula_blocked : (primaryData ? primaryData.eula_blocked : false),
                     mods: (fbData && fbData.mods) || (primaryData && primaryData.mods) || [],
@@ -604,9 +605,9 @@
                     }
                 };
 
-                updateDashboardUI(mergedData, latency);
+                updateDashboardUI(mergedData, (mtOnline && mtData.latency) ? Math.round(mtData.latency) : latency);
                 if (manualTrigger) {
-                    showToast('Telemetry synced!', 'info');
+                    showToast(isOnlineLive ? 'Server is ONLINE! Telemetry synced.' : 'Telemetry synced (Server sleeping).', 'info');
                 }
             } catch (error) {
                 console.error('Telemetry sync failed:', error);

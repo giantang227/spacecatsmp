@@ -1,5 +1,5 @@
 // Space Cat SMP Service Worker for Offline Caching & Fast PWA Loads
-const CACHE_NAME = 'space-cat-smp-v2';
+const CACHE_NAME = 'space-cat-smp-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   // Never cache live Minecraft server telemetry APIs
-  if (url.hostname.includes('mcsrvstat.us') || url.hostname.includes('mcstatus.io')) {
+  if (url.hostname.includes('mcsrvstat.us') || url.hostname.includes('mcstatus.io') || url.hostname.includes('minetools.eu')) {
     event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }
