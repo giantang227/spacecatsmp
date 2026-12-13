@@ -1,0 +1,19 @@
+{
+"name": "Space Cat SMP | Official Server Portal & Telemetry",
+"short_name": "Space Cat SMP",
+"description": "Live Minecraft Java 26.3 server telemetry, status monitor, and interactive biome seed map for spacecatsmp.aternos.me.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait-primary",
+"background_color": "#02040a",
+"theme_color": "#060c1a",
+"icons": [
+{
+"src": "./icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
