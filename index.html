@@ -547,70 +547,70 @@
                             <i class="fa-solid fa-power-off"></i> This server is offline.
                         </div>
                         <div class="text-slate-400 text-xs">
-                            Hosted on Aternos • Start the server in your Aternos panel to bring Space Cat SMP online.
-                        </div>
-                    </div>
-                `;
-            }
-
-            if (motdObj.html && Array.isArray(motdObj.html)) {
-                return motdObj.html.map(line => `<div class="whitespace-pre-wrap">${line}</div>`).join('');
-            }
-            if (cleanLines.length > 0) {
-                return cleanLines.map(line => `<div class="whitespace-pre-wrap">${line}</div>`).join('');
-            }
-            return String(motdObj);
-        }
-
-        // Fetch Telemetry from public Minecraft Server Status APIs
+        // Fetch Telemetry from public Minecraft Server Status APIs (with cache-busting & fast sync)
         async function fetchTelemetry(manualTrigger = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             if (refreshIcon) refreshIcon.classList.add('fa-spin');
 
             const startTime = performance.now();
+            const cacheBuster = Date.now();
 
             try {
-                // Primary API: mcsrvstat.us v3 (provides rich telemetry, SRV records, MOTD HTML, player UUIDs)
-                const response = await fetch(`https://api.mcsrvstat.us/3/${SERVER_IP}`);
-                if (!response.ok) throw new Error('Primary telemetry relay unreachable');
-                
-                const data = await response.json();
-                const latency = Math.round(performance.now() - startTime);
+                // Use mcstatus.io first for near-instant 15s-fresh updates, plus mcsrvstat.us for deep SRV diagnostics
+                const [mcStatusRes, mcsrvRes] = await Promise.allSettled([
+                    fetch(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}?_=${cacheBuster}`, { cache: 'no-store' }),
+                    fetch(`https://api.mcsrvstat.us/3/${SERVER_IP}?_=${cacheBuster}`, { cache: 'no-store' })
+                ]);
 
-                updateDashboardUI(data, latency);
+                const latency = Math.round(performance.now() - startTime);
+                let fbData = null;
+                let primaryData = null;
+
+                if (mcStatusRes.status === 'fulfilled' && mcStatusRes.value.ok) {
+                    fbData = await mcStatusRes.value.json();
+                }
+                if (mcsrvRes.status === 'fulfilled' && mcsrvRes.value.ok) {
+                    primaryData = await mcsrvRes.value.json();
+                }
+
+                if (!fbData && !primaryData) {
+                    throw new Error('All telemetry relays unreachable');
+                }
+
+                // Merge freshest live online/player state from mcstatus.io with deep DNS/SRV data from mcsrvstat.us
+                const isOnlineLive = fbData ? fbData.online : (primaryData && primaryData.online);
+                const mergedData = {
+                    online: isOnlineLive,
+                    hostname: (fbData && fbData.host) || (primaryData && primaryData.hostname) || SERVER_IP,
+                    ip: (fbData && fbData.ip_address) || (primaryData && primaryData.ip) || 'Aternos Cloud',
+                    port: (fbData && fbData.port) || (primaryData && primaryData.port) || 25565,
+                    version: (fbData && fbData.version && fbData.version.name_clean) || (primaryData && primaryData.version) || 'Java 26.3',
+                    protocol: (fbData && fbData.version) ? { version: fbData.version.protocol } : (primaryData ? primaryData.protocol : null),
+                    software: (fbData && fbData.software) || (primaryData && primaryData.software) || 'Vanilla / Paper',
+                    players: (fbData && fbData.players) ? {
+                        online: fbData.players.online,
+                        max: fbData.players.max,
+                        list: (fbData.players.list && fbData.players.list.length > 0) ? fbData.players.list : (primaryData && primaryData.players ? primaryData.players.list : [])
+                    } : (primaryData && primaryData.players ? primaryData.players : { online: 0, max: 20, list: [] }),
+                    motd: (fbData && fbData.motd && fbData.motd.clean) ? {
+                        clean: fbData.motd.clean.split('\n'),
+                        html: fbData.motd.html ? fbData.motd.html.split('\n') : [fbData.motd.clean]
+                    } : (primaryData ? primaryData.motd : null),
+                    eula_blocked: fbData ? fbData.eula_blocked : (primaryData ? primaryData.eula_blocked : false),
+                    mods: (fbData && fbData.mods) || (primaryData && primaryData.mods) || [],
+                    plugins: (fbData && fbData.plugins) || (primaryData && primaryData.plugins) || [],
+                    debug: {
+                        srv: (fbData && !!fbData.srv_record) || (primaryData && primaryData.debug && primaryData.debug.srv)
+                    }
+                };
+
+                updateDashboardUI(mergedData, latency);
                 if (manualTrigger) {
-                    showToast('Telemetry uplink refreshed!', 'info');
+                    showToast('Telemetry synced!', 'info');
                 }
             } catch (error) {
-                console.warn('Primary telemetry failed, attempting fallback...', error);
-                try {
-                    // Fallback API: mcstatus.io v2
-                    const fallbackRes = await fetch(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}`);
-                    const fbData = await fallbackRes.json();
-                    const latency = Math.round(performance.now() - startTime);
-                    
-                    // Normalize fallback schema to match primary UI updater
-                    const normalized = {
-                        online: fbData.online,
-                        hostname: fbData.host || SERVER_IP,
-                        ip: fbData.ip_address || 'Aternos Cloud',
-                        port: fbData.port || 25565,
-                        version: fbData.version ? fbData.version.name_clean : 'Unknown',
-                        protocol: fbData.version ? { version: fbData.version.protocol } : null,
-                        software: fbData.software || 'Vanilla / Paper',
-                        players: fbData.players ? {
-                            online: fbData.players.online,
-                            max: fbData.players.max,
-                            list: fbData.players.list || []
-                        } : { online: 0, max: 20, list: [] },
-                        motd: fbData.motd ? { html: [fbData.motd.html] } : null,
-                        debug: { srv: !!fbData.srv_record }
-                    };
-                    updateDashboardUI(normalized, latency);
-                } catch (fbError) {
-                    console.error('All telemetry relays failed:', fbError);
-                    setOfflineFallbackUI();
-                }
+                console.error('Telemetry sync failed:', error);
+                setOfflineFallbackUI();
             } finally {
                 if (refreshIcon) {
                     setTimeout(() => refreshIcon.classList.remove('fa-spin'), 400);

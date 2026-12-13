@@ -1,5 +1,5 @@
 // Space Cat SMP Service Worker for Offline Caching & Fast PWA Loads
-const CACHE_NAME = 'space-cat-smp-v1';
+const CACHE_NAME = 'space-cat-smp-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -31,32 +31,34 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch event: network-first for live telemetry APIs, cache-first for static assets
+// Fetch event: network-first for HTML & telemetry APIs so updates sync immediately
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Always fetch live Minecraft server telemetry directly from network
+  // Never cache live Minecraft server telemetry APIs
   if (url.hostname.includes('mcsrvstat.us') || url.hostname.includes('mcstatus.io')) {
-    event.respondWith(fetch(event.request));
+    event.respondWith(fetch(event.request, { cache: 'no-store' }));
     return;
   }
 
-  // Cache-first fallback for app shell & assets
+  // Network-first for HTML/manifest so GitHub Pages updates sync immediately
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('manifest.json')) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-cache' })
+        .then((networkResponse) => {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Cache-first for static icons/assets
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-          return networkResponse;
-        }
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-        return networkResponse;
-      });
+      return cachedResponse || fetch(event.request);
     })
   );
 });
