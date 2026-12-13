@@ -109,30 +109,22 @@
                 <div class="w-10 h-10 rounded-lg bg-black border border-blue-500/40 flex items-center justify-center overflow-hidden shadow-lg shadow-blue-600/10">
                     <!-- 8x8 Pixel Minecraft Tabby Cat Head SVG -->
                     <svg viewBox="0 0 8 8" class="w-full h-full" shape-rendering="crispEdges">
-                        <!-- Base Grey Fur -->
                         <rect width="8" height="8" fill="#78797d"/>
-                        <!-- Top Forehead Stripes -->
                         <rect x="0" y="0" width="1" height="1" fill="#3a393d"/>
                         <rect x="3" y="0" width="2" height="1" fill="#3a393d"/>
                         <rect x="7" y="0" width="1" height="1" fill="#3a393d"/>
                         <rect x="1" y="1" width="6" height="1" fill="#3a393d"/>
-                        <!-- Side Cheek Stripes -->
                         <rect x="0" y="3" width="1" height="3" fill="#3a393d"/>
                         <rect x="7" y="3" width="1" height="3" fill="#3a393d"/>
-                        <!-- Left Eye -->
                         <rect x="1" y="3" width="1" height="1" fill="#f7f7f7"/>
                         <rect x="1" y="4" width="1" height="1" fill="#77d655"/>
                         <rect x="2" y="3" width="1" height="2" fill="#101010"/>
-                        <!-- Right Eye -->
                         <rect x="5" y="3" width="1" height="2" fill="#101010"/>
                         <rect x="6" y="3" width="1" height="1" fill="#f7f7f7"/>
                         <rect x="6" y="4" width="1" height="1" fill="#77d655"/>
-                        <!-- White Muzzle Cheeks -->
                         <rect x="2" y="5" width="1" height="2" fill="#f7f7f7"/>
                         <rect x="5" y="5" width="1" height="2" fill="#f7f7f7"/>
-                        <!-- Pink Nose -->
                         <rect x="3" y="5" width="2" height="1" fill="#f88692"/>
-                        <!-- Dark Mouth & White Chin -->
                         <rect x="3" y="6" width="2" height="1" fill="#3a393d"/>
                         <rect x="2" y="7" width="1" height="1" fill="#3a393d"/>
                         <rect x="3" y="7" width="2" height="1" fill="#f7f7f7"/>
@@ -358,14 +350,22 @@
                         <span class="text-slate-400">Plugins / Mods:</span>
                         <span id="diag-mods" class="text-slate-200 font-semibold">Hidden / Vanilla</span>
                     </div>
+                    <div class="sm:col-span-2 bg-black/70 p-3 rounded-xl border border-blue-950 flex justify-between items-center">
+                        <span class="text-slate-400">Active Relay & SRV:</span>
+                        <span id="diag-relay-source" class="text-sky-300 font-semibold truncate max-w-[65%]">Probing DNS SRV...</span>
+                    </div>
+                    <div class="sm:col-span-2 bg-black/70 p-3 rounded-xl border border-blue-950 flex flex-col gap-1">
+                        <span class="text-slate-400">Raw Relay Diagnostic:</span>
+                        <span id="diag-raw-response" class="text-slate-300 font-normal break-all text-[11px]">Waiting for packet...</span>
+                    </div>
                 </div>
 
                 <!-- Aternos Note Banner -->
                 <div id="aternos-sleep-notice" class="bg-blue-950/40 border border-blue-500/30 rounded-2xl p-4 flex items-start gap-3 text-xs text-blue-200/90">
                     <i class="fa-solid fa-power-off text-blue-400 text-base mt-0.5"></i>
                     <div>
-                        <p class="font-semibold text-blue-300 mb-1">Aternos Auto-Sleep Info</p>
-                        <p class="leading-relaxed">Space Cat SMP is hosted on Aternos. When no players are online for several minutes, the server enters sleep mode (showing as Offline / 0 players). Start the server in your Aternos panel to bring it back online.</p>
+                        <p class="font-semibold text-blue-300 mb-1">Aternos Auto-Sleep & Status Info</p>
+                        <p class="leading-relaxed">Space Cat SMP is hosted on Aternos. When no players are online, it enters sleep mode. If your server is currently running in Aternos and still shows Offline here, check <span class="text-white font-semibold">Aternos → Options → Show in server list</span> is enabled (and note public APIs cache status for ~60s).</p>
                     </div>
                 </div>
             </div>
@@ -495,563 +495,23 @@
         let countdown = 30;
         let timerInterval = null;
 
-        // Fetch Telemetry from multiple live Minecraft Server Status APIs (fastest-online wins)
+        // Helper: Fetch with strict timeout so slow/blocked relays never stall the UI
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal, cache: 'no-store' });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Fetch Live Server Telemetry from Multiple Relays
         async function fetchTelemetry(manualTrigger = false) {
             const refreshIcon = document.getElementById('refresh-icon');
             if (refreshIcon) refreshIcon.classList.add('fa-spin');
-
             const startTime = performance.now();
-            const cacheBuster = Date.now();
 
             try {
-                // Query 3 independent relays simultaneously so Aternos boot transitions aren't stuck on one CDN cache
-                const [mcStatusRes, minetoolsRes, mcsrvRes] = await Promise.allSettled([
-                    fetch(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}?t=${cacheBuster}`, { cache: 'no-store' }),
-                    fetch(`https://api.minetools.eu/ping/${SERVER_IP}/25565?t=${cacheBuster}`, { cache: 'no-store' }),
-                    fetch(`https://api.mcsrvstat.us/3/${SERVER_IP}?t=${cacheBuster}`, { cache: 'no-store' })
-                ]);
-
-                const latency = Math.round(performance.now() - startTime);
-                let fbData = null;
-                let mtData = null;
-                let primaryData = null;
-
-                if (mcStatusRes.status === 'fulfilled' && mcStatusRes.value.ok) {
-                    fbData = await mcStatusRes.value.json();
-                }
-                if (minetoolsRes.status === 'fulfilled' && minetoolsRes.value.ok) {
-                    const rawMt = await minetoolsRes.value.json();
-                    if (rawMt && !rawMt.error && rawMt.version) {
-                        mtData = rawMt;
-                    }
-                }
-                if (mcsrvRes.status === 'fulfilled' && mcsrvRes.value.ok) {
-                    primaryData = await mcsrvRes.value.json();
-                }
-
-                if (!fbData && !mtData && !primaryData) {
-                    throw new Error('All telemetry relays unreachable');
-                }
-
-                // Helper to detect if a response is truly online vs Aternos offline placeholder
-                const checkLiveOnline = (verStr, motdStr, onlineFlag) => {
-                    if (!onlineFlag) return false;
-                    const v = (verStr || '').toLowerCase();
-                    const m = (motdStr || '').toLowerCase();
-                    if (v.includes('offline') || m.includes('this server is offline') || m.includes('server not found')) {
-                        return false;
-                    }
-                    return true;
-                };
-
-                const fbOnline = fbData ? checkLiveOnline(fbData.version?.name_clean, fbData.motd?.clean, fbData.online) : false;
-                const mtOnline = mtData ? checkLiveOnline(mtData.version?.name, mtData.description, true) : false;
-                const prOnline = primaryData ? checkLiveOnline(primaryData.version, primaryData.motd?.clean?.join(' '), primaryData.online) : false;
-
-                const isOnlineLive = fbOnline || mtOnline || prOnline;
-
-                // Pick freshest online source if available
-                const bestVersion = (mtOnline && mtData.version?.name)
-                    || (fbOnline && fbData.version?.name_clean)
-                    || (prOnline && primaryData.version)
-                    || (fbData && fbData.version?.name_clean)
-                    || (primaryData && primaryData.version)
-                    || 'Java 26.3';
-
-                const bestPlayersOnline = mtOnline ? (mtData.players?.online ?? 0)
-                    : fbOnline ? (fbData.players?.online ?? 0)
-                    : prOnline ? (primaryData.players?.online ?? 0)
-                    : 0;
-
-                const bestPlayersMax = mtOnline ? (mtData.players?.max ?? 20)
-                    : fbOnline ? (fbData.players?.max ?? 20)
-                    : prOnline ? (primaryData.players?.max ?? 20)
-                    : 20;
-
-                const bestPlayerList = (mtOnline && mtData.players?.sample?.length) ? mtData.players.sample
-                    : (fbData?.players?.list?.length) ? fbData.players.list
-                    : (primaryData?.players?.list?.length) ? primaryData.players.list
-                    : [];
-
-                const bestMotdClean = (mtOnline && mtData.description) ? String(mtData.description).replace(/§[0-9a-fk-or]/gi, '')
-                    : (fbData?.motd?.clean) ? fbData.motd.clean
-                    : (primaryData?.motd?.clean) ? primaryData.motd.clean.join('\n')
-                    : '';
-
-                const mergedData = {
-                    online: isOnlineLive,
-                    hostname: (fbData && fbData.host) || (primaryData && primaryData.hostname) || SERVER_IP,
-                    ip: (fbData && fbData.ip_address) || (primaryData && primaryData.ip) || 'Aternos Cloud',
-                    port: (fbData && fbData.port) || (primaryData && primaryData.port) || 25565,
-                    version: bestVersion,
-                    protocol: (mtOnline && mtData.version?.protocol) ? { version: mtData.version.protocol }
-                        : (fbData && fbData.version) ? { version: fbData.version.protocol }
-                        : (primaryData ? primaryData.protocol : null),
-                    software: (fbData && fbData.software) || (primaryData && primaryData.software) || 'Vanilla / Paper',
-                    players: {
-                        online: bestPlayersOnline,
-                        max: bestPlayersMax,
-                        list: bestPlayerList
-                    },
-                    motd: bestMotdClean ? {
-                        clean: bestMotdClean.split('\n'),
-                        html: (fbData?.motd?.html && fbOnline) ? fbData.motd.html.split('\n') : bestMotdClean.split('\n')
-                    } : (primaryData ? primaryData.motd : null),
-                    eula_blocked: fbData ? fbData.eula_blocked : (primaryData ? primaryData.eula_blocked : false),
-                    mods: (fbData && fbData.mods) || (primaryData && primaryData.mods) || [],
-                    plugins: (fbData && fbData.plugins) || (primaryData && primaryData.plugins) || [],
-                    debug: {
-                        srv: (fbData && !!fbData.srv_record) || (primaryData && primaryData.debug && primaryData.debug.srv)
-                    }
-                };
-
-                updateDashboardUI(mergedData, (mtOnline && mtData.latency) ? Math.round(mtData.latency) : latency);
-                if (manualTrigger) {
-                    showToast(isOnlineLive ? 'Server is ONLINE! Telemetry synced.' : 'Telemetry synced (Server sleeping).', 'info');
-                }
-            } catch (error) {
-                console.error('Telemetry sync failed:', error);
-                setOfflineFallbackUI();
-            } finally {
-                if (refreshIcon) {
-                    setTimeout(() => refreshIcon.classList.remove('fa-spin'), 400);
-                }
-                resetCountdown();
-            }
-        }
-
-        function updateDashboardUI(data, apiLatency) {
-            const now = new Date();
-            document.getElementById('last-updated-text').textContent = `Updated ${now.toLocaleTimeString()}`;
-
-            const navBadge = document.getElementById('nav-status-badge');
-            const statStatus = document.getElementById('stat-status');
-            const statStatusSub = document.getElementById('stat-status-sub');
-            const statStatusBar = document.getElementById('stat-status-bar');
-            const sleepNotice = document.getElementById('aternos-sleep-notice');
-
-            // Detect if Aternos is returning its standard "Offline" MOTD banner while technically responding to ping
-            const motdCleanText = data.motd && data.motd.clean ? data.motd.clean.join(' ').toLowerCase() : '';
-            const isAternosOfflineState = !data.online || motdCleanText.includes('offline') || motdCleanText.includes('server not found');
-
-            if (!isAternosOfflineState) {
-                // SERVER ONLINE
-                navBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400';
-                navBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE`;
-
-                statStatus.textContent = 'ONLINE';
-                statStatus.className = 'text-2xl font-bold font-mono text-emerald-400';
-                statStatusSub.textContent = 'Server active & accepting players';
-                statStatusBar.className = 'bg-emerald-400 h-full w-full transition-all duration-500';
-                sleepNotice.classList.add('hidden');
-            } else {
-                // SERVER OFFLINE / HIBERNATING
-                navBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-rose-500/15 border border-rose-500/40 text-rose-400';
-                navBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> OFFLINE / SLEEP`;
-
-                statStatus.textContent = 'OFFLINE';
-                statStatus.className = 'text-2xl font-bold font-mono text-rose-400';
-                statStatusSub.textContent = 'Aternos instance sleeping';
-                statStatusBar.className = 'bg-rose-500 h-full w-1/4 transition-all duration-500';
-                sleepNotice.classList.remove('hidden');
-            }
-
-            // Players Telemetry
-            const onlinePlayers = data.players ? (data.players.online || 0) : 0;
-            const maxPlayers = data.players ? (data.players.max || 20) : 20;
-            const pct = maxPlayers > 0 ? Math.min(100, Math.round((onlinePlayers / maxPlayers) * 100)) : 0;
-
-            document.getElementById('stat-players-online').textContent = onlinePlayers;
-            document.getElementById('stat-players-max').textContent = maxPlayers;
-            document.getElementById('stat-players-sub').textContent = `${pct}% capacity utilized`;
-            document.getElementById('stat-players-bar').style.width = `${pct}%`;
-            document.getElementById('roster-count-badge').textContent = `${onlinePlayers} Online`;
-
-            // Player Roster
-            const rosterContainer = document.getElementById('player-roster-container');
-            if (data.players && data.players.list && data.players.list.length > 0) {
-                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 flex flex-wrap gap-2';
-                rosterContainer.innerHTML = data.players.list.map(p => {
-                    const name = typeof p === 'string' ? p : (p.name || 'Player');
-                    return `
-                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-600/15 border border-blue-500/30 text-xs font-mono text-blue-200">
-                            <img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/20" alt="${name}" class="w-4 h-4 rounded-sm" onerror="this.style.display='none'">
-                            <span>${name}</span>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 min-h-[84px] flex items-center justify-center text-xs text-slate-400 font-mono text-center';
-                rosterContainer.textContent = isAternosOfflineState 
-                    ? 'Server is currently sleeping. No players online.' 
-                    : (onlinePlayers > 0 ? `${onlinePlayers} player(s) online (names hidden by server query).` : '0 players currently online.');
-            }
-
-            // Engine, Version & Protocol
-            const versionText = data.version || 'Java 26.3';
-            const softwareText = data.software || 'Aternos Paper/Vanilla';
-            const protoNum = data.protocol ? (data.protocol.version || data.protocol) : '--';
-
-            document.getElementById('stat-version').textContent = versionText;
-            document.getElementById('stat-software').textContent = `Engine: ${softwareText}`;
-            document.getElementById('stat-protocol-badge').textContent = `PROTO: ${protoNum}`;
-
-            // Network & Latency
-            document.getElementById('stat-ping').textContent = `${apiLatency} ms`;
-            const resolvedIp = data.ip || 'Aternos Cloud';
-            document.getElementById('stat-ip-resolved').textContent = `Node: ${resolvedIp}`;
-            
-            const hasSrv = data.debug && data.debug.srv;
-            document.getElementById('stat-srv-badge').textContent = hasSrv ? 'SRV: VERIFIED' : 'SRV: STANDARD';
-
-            // MOTD
-            document.getElementById('motd-container').innerHTML = formatMotd(data.motd);
-
-            // Deep Diagnostics Table
-            document.getElementById('diag-hostname').textContent = data.hostname || SERVER_IP;
-            document.getElementById('diag-ip').textContent = resolvedIp;
-            document.getElementById('diag-port').textContent = data.port || '25565';
-            document.getElementById('diag-eula').textContent = data.eula_blocked ? 'Yes (Restricted)' : 'No (Clear)';
-            document.getElementById('diag-eula').className = data.eula_blocked ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold';
-            document.getElementById('diag-srv').textContent = hasSrv ? 'Active DNS SRV' : 'Direct A-Record';
-            
-            const modCount = (data.mods ? data.mods.length : 0) + (data.plugins ? data.plugins.length : 0);
-            document.getElementById('diag-mods').textContent = modCount > 0 ? `${modCount} Detected` : 'Vanilla / Hidden';
-        }
-
-        function setOfflineFallbackUI() {
-            document.getElementById('stat-status').textContent = 'UNREACHABLE';
-            document.getElementById('stat-status').className = 'text-2xl font-bold font-mono text-rose-400';
-            document.getElementById('motd-container').innerHTML = '<span class="text-rose-400">Telemetry relay timeout. Check your network connection or try refreshing.</span>';
-        }
-
-        function resetCountdown() {
-            countdown = 30;
-            document.getElementById('countdown-timer').textContent = `${countdown}s`;
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                countdown--;
-                if (countdown <= 0) {
-                    fetchTelemetry(false);
-                } else {
-                    document.getElementById('countdown-timer').textContent = `${countdown}s`;
-                }
-            }, 1000);
-        }
-
-        // Initialize on load
-        window.addEventListener('DOMContentLoaded', () => {
-            fetchTelemetry(false);
-            initSeedMap();
-
-            // Register PWA Service Worker
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.warn('Service worker registration skipped:', err);
-                });
-            }
-        });
-
-        // ==========================================
-        // INTERACTIVE DETERMINISTIC SEED BIOME MAP
-        // ==========================================
-        let mapOffsetX = 0;
-        let mapOffsetZ = 0;
-        let mapScale = 4; // blocks per pixel
-        let isDraggingMap = false;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let initialPinchDist = null;
-        let initialPinchScale = 4;
-
-        // Deterministic 2D hash seeded with Space Cat SMP's seed (3805710817224331563)
-        function seedHash2D(x, z) {
-            let h = Math.imul(x ^ 0x34D1A5B8, 374761393) + Math.imul(z ^ 0xD8B2A9EB, 668265263);
-            h = Math.imul(h ^ (h >>> 13), 1274126177);
-            return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-        }
-
-        function smoothNoise(x, z) {
-            const ix = Math.floor(x);
-            const iz = Math.floor(z);
-            const fx = x - ix;
-            const fz = z - iz;
-            const ux = fx * fx * (3 - 2 * fx);
-            const uz = fz * fz * (3 - 2 * fz);
-
-            const a = seedHash2D(ix, iz);
-            const b = seedHash2D(ix + 1, iz);
-            const c = seedHash2D(ix, iz + 1);
-            const d = seedHash2D(ix + 1, iz + 1);
-
-            return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-        }
-
-        function fbmNoise(x, z) {
-            let val = 0;
-            let amp = 0.5;
-            let freq = 1;
-            for (let i = 0; i < 4; i++) {
-                val += amp * smoothNoise(x * freq, z * freq);
-                freq *= 2.05;
-                amp *= 0.5;
-            }
-            return val;
-        }
-
-        function getBiomeAt(worldX, worldZ) {
-            // Keep spawn (0,0) on welcoming land
-            const distFromSpawn = Math.hypot(worldX, worldZ);
-            let elevation = fbmNoise(worldX * 0.0022, worldZ * 0.0022);
-            if (distFromSpawn < 180) {
-                elevation = Math.max(elevation, 0.48);
-            }
-            const moisture = fbmNoise((worldX + 5000) * 0.0025, (worldZ - 5000) * 0.0025);
-            const temp = fbmNoise((worldX - 8000) * 0.0018, (worldZ + 3000) * 0.0018);
-
-            if (elevation < 0.36) return { name: 'Deep Ocean', color: [29, 78, 216] };
-            if (elevation < 0.43) return { name: 'Ocean / Coast', color: [59, 130, 246] };
-            if (elevation < 0.46) return { name: 'Beach', color: [253, 224, 71] };
-            if (elevation > 0.72) return { name: 'Jagged Peaks', color: [241, 245, 249] };
-            if (temp < 0.32) return { name: 'Snowy Taiga', color: [203, 213, 225] };
-            if (temp > 0.68 && moisture < 0.42) return { name: 'Desert / Badlands', color: [250, 204, 21] };
-            if (moisture > 0.55) return { name: 'Lush Forest', color: [21, 128, 61] };
-            return { name: 'Plains', color: [74, 222, 128] };
-        }
-
-        function renderSeedMap() {
-            const canvas = document.getElementById('seed-map-canvas');
-            if (!canvas) return;
-            const rect = canvas.parentElement.getBoundingClientRect();
-            if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
-                canvas.width = Math.floor(rect.width);
-                canvas.height = Math.floor(rect.height);
-            }
-
-            const ctx = canvas.getContext('2d');
-            const w = canvas.width;
-            const h = canvas.height;
-            if (w === 0 || h === 0) return;
-
-            const imgData = ctx.createImageData(w, h);
-            const data = imgData.data;
-
-            const halfW = w / 2;
-            const halfH = h / 2;
-
-            // Render in 2x2 blocks for fast 60fps dragging on mobile & desktop
-            for (let py = 0; py < h; py += 2) {
-                const worldZ = Math.floor((py - halfH) * mapScale + mapOffsetZ);
-                for (let px = 0; px < w; px += 2) {
-                    const worldX = Math.floor((px - halfW) * mapScale + mapOffsetX);
-                    const biome = getBiomeAt(worldX, worldZ);
-
-                    // Subtle chunk grid lines every 64 blocks
-                    const isGrid = (Math.abs(worldX) % 64 < mapScale) || (Math.abs(worldZ) % 64 < mapScale);
-                    const shade = isGrid ? 0.88 : 1.0;
-
-                    const r = Math.min(255, Math.floor(biome.color[0] * shade));
-                    const g = Math.min(255, Math.floor(biome.color[1] * shade));
-                    const b = Math.min(255, Math.floor(biome.color[2] * shade));
-
-                    for (let dy = 0; dy < 2 && py + dy < h; dy++) {
-                        for (let dx = 0; dx < 2 && px + dx < w; dx++) {
-                            const idx = ((py + dy) * w + (px + dx)) * 4;
-                            data[idx] = r;
-                            data[idx + 1] = g;
-                            data[idx + 2] = b;
-                            data[idx + 3] = 255;
-                        }
-                    }
-                }
-            }
-
-            ctx.putImageData(imgData, 0, 0);
-
-            // Draw Spawn Marker (0, 0)
-            const spawnScreenX = halfW - (mapOffsetX / mapScale);
-            const spawnScreenY = halfH - (mapOffsetZ / mapScale);
-
-            if (spawnScreenX >= -20 && spawnScreenX <= w + 20 && spawnScreenY >= -20 && spawnScreenY <= h + 20) {
-                ctx.beginPath();
-                ctx.arc(spawnScreenX, spawnScreenY, 6, 0, Math.PI * 2);
-                ctx.fillStyle = '#f97316';
-                ctx.fill();
-                ctx.lineWidth = 2;
-                ctx.strokeStyle = '#ffffff';
-                ctx.stroke();
-
-                ctx.font = 'bold 10px "JetBrains Mono", monospace';
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('SPAWN (0,0)', spawnScreenX + 9, spawnScreenY + 3);
-            }
-        }
-
-        function updateHoverHud(clientX, clientY) {
-            const canvas = document.getElementById('seed-map-canvas');
-            if (!canvas) return;
-            const rect = canvas.getBoundingClientRect();
-            const px = clientX - rect.left;
-            const py = clientY - rect.top;
-            const worldX = Math.floor((px - rect.width / 2) * mapScale + mapOffsetX);
-            const worldZ = Math.floor((py - rect.height / 2) * mapScale + mapOffsetZ);
-            const biome = getBiomeAt(worldX, worldZ);
-
-            document.getElementById('map-coords').textContent = `X: ${worldX}, Z: ${worldZ}`;
-            document.getElementById('map-biome').textContent = biome.name;
-        }
-
-        function initSeedMap() {
-            const canvas = document.getElementById('seed-map-canvas');
-            if (!canvas) return;
-
-            renderSeedMap();
-            window.addEventListener('resize', renderSeedMap);
-
-            // Mouse events for desktop panning & coordinate hover
-            canvas.addEventListener('mousedown', (e) => {
-                isDraggingMap = true;
-                dragStartX = e.clientX;
-                dragStartY = e.clientY;
-            });
-
-            window.addEventListener('mousemove', (e) => {
-                if (isDraggingMap) {
-                    const dx = e.clientX - dragStartX;
-                    const dy = e.clientY - dragStartY;
-                    dragStartX = e.clientX;
-                    dragStartY = e.clientY;
-                    mapOffsetX -= dx * mapScale;
-                    mapOffsetZ -= dy * mapScale;
-                    renderSeedMap();
-                }
-                const rect = canvas.getBoundingClientRect();
-                if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-                    updateHoverHud(e.clientX, e.clientY);
-                }
-            });
-
-            window.addEventListener('mouseup', () => {
-                isDraggingMap = false;
-            });
-
-            // Touch events for mobile panning & two-finger pinch-to-zoom
-            canvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length === 1) {
-                    isDraggingMap = true;
-                    initialPinchDist = null;
-                    dragStartX = e.touches[0].clientX;
-                    dragStartY = e.touches[0].clientY;
-                    updateHoverHud(dragStartX, dragStartY);
-                } else if (e.touches.length === 2) {
-                    isDraggingMap = false;
-                    initialPinchDist = Math.hypot(
-                        e.touches[0].clientX - e.touches[1].clientX,
-                        e.touches[0].clientY - e.touches[1].clientY
-                    );
-                    initialPinchScale = mapScale;
-                }
-            }, { passive: false });
-
-            canvas.addEventListener('touchmove', (e) => {
-                e.preventDefault();
-                if (isDraggingMap && e.touches.length === 1) {
-                    const dx = e.touches[0].clientX - dragStartX;
-                    const dy = e.touches[0].clientY - dragStartY;
-                    dragStartX = e.touches[0].clientX;
-                    dragStartY = e.touches[0].clientY;
-                    mapOffsetX -= dx * mapScale;
-                    mapOffsetZ -= dy * mapScale;
-                    renderSeedMap();
-                    updateHoverHud(dragStartX, dragStartY);
-                } else if (e.touches.length === 2 && initialPinchDist) {
-                    const currentDist = Math.hypot(
-                        e.touches[0].clientX - e.touches[1].clientX,
-                        e.touches[0].clientY - e.touches[1].clientY
-                    );
-                    const zoomRatio = currentDist / initialPinchDist;
-                    mapScale = Math.max(0.5, Math.min(32, initialPinchScale / zoomRatio));
-                    renderSeedMap();
-                }
-            }, { passive: false });
-
-            canvas.addEventListener('touchend', () => {
-                isDraggingMap = false;
-                initialPinchDist = null;
-            });
-
-            // Desktop mouse wheel zoom
-            canvas.addEventListener('wheel', (e) => {
-                e.preventDefault();
-                const factor = e.deltaY < 0 ? 1.2 : 0.8;
-                zoomSeedMap(factor);
-            }, { passive: false });
-        }
-
-        function zoomSeedMap(factor) {
-            mapScale = Math.max(0.5, Math.min(32, mapScale / factor));
-            renderSeedMap();
-        }
-
-        function resetSeedMap() {
-            mapOffsetX = 0;
-            mapOffsetZ = 0;
-            mapScale = 4;
-            renderSeedMap();
-            document.getElementById('map-coords').textContent = 'X: 0, Z: 0';
-            document.getElementById('map-biome').textContent = 'Plains (Spawn)';
-        }
-
-        function toggleFullscreenMap() {
-            const wrapper = document.getElementById('seed-map-wrapper');
-            const fsControls = document.getElementById('fullscreen-map-controls');
-            const navbar = document.getElementById('main-navbar');
-            if (!wrapper) return;
-
-            const isFullscreen = wrapper.classList.toggle('map-fullscreen');
-            if (isFullscreen) {
-                // Move wrapper to body so parent backdrop-filter doesn't trap fixed positioning
-                document.body.appendChild(wrapper);
-                fsControls.classList.remove('hidden');
-                if (navbar) navbar.classList.add('hidden');
-                document.body.style.overflow = 'hidden';
-            } else {
-                // Restore wrapper back into its original card slot
-                const legendSibling = document.querySelector('#seed-map-placeholder-anchor');
-                if (legendSibling && legendSibling.parentNode) {
-                    legendSibling.parentNode.insertBefore(wrapper, legendSibling);
-                }
-                fsControls.classList.add('hidden');
-                if (navbar) navbar.classList.remove('hidden');
-                document.body.style.overflow = '';
-            }
-
-            // Re-render canvas at new viewport dimensions
-            requestAnimationFrame(() => {
-                renderSeedMap();
-            });
-        }
-
-        // Create an anchor right after #seed-map-wrapper so exiting fullscreen restores its exact position
-        window.addEventListener('DOMContentLoaded', () => {
-            const wrapper = document.getElementById('seed-map-wrapper');
-            if (wrapper && wrapper.parentNode) {
-                const anchor = document.createElement('div');
-                anchor.id = 'seed-map-placeholder-anchor';
-                anchor.className = 'hidden';
-                wrapper.parentNode.insertBefore(anchor, wrapper.nextSibling);
-            }
-        });
-
-        // Allow pressing Escape key to exit fullscreen map
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const wrapper = document.getElementById('seed-map-wrapper');
-                if (wrapper && wrapper.classList.contains('map-fullscreen')) {
-                    toggleFullscreenMap();
-                }
-            }
-        });
-    </script>
-</body>
-</html>
+                // Step 0: Resolve live _minecraft._tcp SRV record via Cloudflare & Google DoH
+// ... existing code ... -->
