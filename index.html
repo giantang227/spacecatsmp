@@ -514,4 +514,700 @@
 
             try {
                 // Step 0: Resolve live _minecraft._tcp SRV record via Cloudflare & Google DoH
-// ... existing code ... -->
+                let srvHost = null;
+                let srvPort = null;
+                try {
+                    const dohQueries = [
+                        fetchWithTimeout(`https://cloudflare-dns.com/dns-query?name=_minecraft._tcp.${SERVER_IP}&type=SRV`, {
+                            headers: { 'Accept': 'application/dns-json' }
+                        }, 3000),
+                        fetchWithTimeout(`https://dns.google/resolve?name=_minecraft._tcp.${SERVER_IP}&type=SRV`, {}, 3000)
+                    ];
+                    const dohResponses = await Promise.allSettled(dohQueries);
+                    for (const res of dohResponses) {
+                        if (res.status === 'fulfilled' && res.value.ok) {
+                            const dnsData = await res.value.json();
+                            if (dnsData.Answer && dnsData.Answer.length > 0) {
+                                const srvAns = dnsData.Answer.find(a => a.type === 33) || dnsData.Answer[0];
+                                const parts = String(srvAns.data || '').trim().split(/\s+/);
+                                if (parts.length >= 4) {
+                                    srvPort = parseInt(parts[2], 10);
+                                    srvHost = parts[3].replace(/\.$/, '');
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } catch (e) { /* Fallback to standard domain probes */ }
+
+                const directTarget = (srvHost && srvPort) ? `${srvHost}:${srvPort}` : SERVER_IP;
+                const relayLabel = document.getElementById('diag-relay-source');
+                if (relayLabel) {
+                    relayLabel.textContent = (srvHost && srvPort) ? `SRV → ${srvHost}:${srvPort}` : `Direct → ${SERVER_IP}`;
+                }
+
+                // Helper to detect Aternos's offline placeholder banner
+                const checkLiveOnline = (isOnline, versionName, motdStr, playersMax) => {
+                    if (!isOnline) return false;
+                    const v = String(versionName || '').toLowerCase();
+                    const m = String(motdStr || '').toLowerCase();
+                    if (v.includes('offline') || m.includes('server is offline')) return false;
+                    if (Number(playersMax) === 0 && v === '') return false;
+                    return true;
+                };
+
+                // Query mcstatus.io, mcsrvstat.us, minetools.eu, and mcapi.us in parallel with strict timeouts
+                const cacheBuster = Date.now();
+                const probes = [
+                    fetchWithTimeout(`https://api.mcstatus.io/v2/status/java/${directTarget}?t=${cacheBuster}`, {}, 4500)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => d ? { source: 'mcstatus.io', raw: d } : null)
+                        .catch(() => null),
+                    fetchWithTimeout(`https://api.mcsrvstat.us/3/${SERVER_IP}?t=${cacheBuster}`, {}, 4500)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => d ? { source: 'mcsrvstat.us', raw: d } : null)
+                        .catch(() => null),
+                    fetchWithTimeout(`https://api.mcstatus.io/v2/status/java/${SERVER_IP}?t=${cacheBuster}`, {}, 4500)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => d ? { source: 'mcstatus-domain', raw: d } : null)
+                        .catch(() => null),
+                    (srvHost && srvPort ? fetchWithTimeout(`https://api.minetools.eu/ping/${srvHost}/${srvPort}`, {}, 4500)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => (d && !d.error) ? { source: 'minetools.eu', raw: d } : null)
+                        .catch(() => null) : Promise.resolve(null)),
+                    fetchWithTimeout(`https://mcapi.us/server/status?ip=${srvHost || SERVER_IP}&port=${srvPort || 25565}&t=${cacheBuster}`, {}, 4500)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => (d && d.status === 'success') ? { source: 'mcapi.us', raw: d } : null)
+                        .catch(() => null)
+                ];
+
+                const results = (await Promise.all(probes)).filter(Boolean);
+                const latency = Math.round(performance.now() - startTime);
+
+                let normalized = null;
+                let diagnosticSummary = [];
+
+                for (const item of results) {
+                    const d = item.raw;
+                    let candidate = null;
+
+                    if (item.source.startsWith('mcstatus')) {
+                        const motdClean = d.motd?.clean || '';
+                        const live = checkLiveOnline(d.online, d.version?.name_clean, motdClean, d.players?.max);
+                        diagnosticSummary.push(`${item.source}: online=${d.online}, ver="${d.version?.name_clean || ''}"`);
+                        candidate = {
+                            online: live,
+                            ip: srvHost || d.ip_address || 'Aternos Cloud',
+                            port: srvPort || d.port || 25565,
+                            version: live ? (d.version?.name_clean || 'Java 26.3') : 'Java 26.3 (Sleeping)',
+                            protocol: d.version?.protocol || '--',
+                            software: live ? (d.software || 'Java Vanilla / Paper') : 'Aternos Standby',
+                            players: {
+                                online: live ? (d.players?.online ?? 0) : 0,
+                                max: live ? (d.players?.max ?? 20) : 20,
+                                list: live ? (d.players?.list || []) : []
+                            },
+                            motd: {
+                                html: d.motd?.html ? [d.motd.html] : [],
+                                clean: motdClean ? [motdClean] : []
+                            },
+                            debug: {
+                                ping: live,
+                                srv: Boolean(srvHost || d.srv_record),
+                                srvTarget: srvHost ? `${srvHost}:${srvPort}` : (d.srv_record ? `${d.srv_record.host}:${d.srv_record.port}` : 'Active')
+                            },
+                            eula_blocked: d.eula_blocked || false,
+                            plugins: d.plugins || [],
+                            mods: d.mods || [],
+                            relayUsed: item.source
+                        };
+                    } else if (item.source === 'mcsrvstat.us') {
+                        const motdClean = Array.isArray(d.motd?.clean) ? d.motd.clean.join(' ') : '';
+                        const live = checkLiveOnline(d.online, d.version, motdClean, d.players?.max);
+                        diagnosticSummary.push(`mcsrvstat: online=${d.online}, ver="${d.version || ''}"`);
+                        candidate = {
+                            online: live,
+                            ip: srvHost || d.ip || 'Aternos Cloud',
+                            port: srvPort || d.port || 25565,
+                            version: live ? (d.version || 'Java 26.3') : 'Java 26.3 (Sleeping)',
+                            protocol: d.protocol?.version || '--',
+                            software: live ? (d.software || 'Java Vanilla / Paper') : 'Aternos Standby',
+                            players: {
+                                online: live ? (d.players?.online ?? 0) : 0,
+                                max: live ? (d.players?.max ?? 20) : 20,
+                                list: live ? (d.players?.list || []) : []
+                            },
+                            motd: d.motd || { clean: [], html: [] },
+                            debug: {
+                                ping: live,
+                                srv: Boolean(srvHost || d.debug?.srv),
+                                srvTarget: srvHost ? `${srvHost}:${srvPort}` : 'Active'
+                            },
+                            eula_blocked: d.eula_blocked || false,
+                            plugins: d.plugins || [],
+                            mods: d.mods || [],
+                            relayUsed: 'mcsrvstat.us'
+                        };
+                    } else if (item.source === 'minetools.eu') {
+                        const motdClean = String(d.description || '');
+                        const live = checkLiveOnline(true, d.version?.name, motdClean, d.players?.max);
+                        diagnosticSummary.push(`minetools: ver="${d.version?.name || ''}"`);
+                        candidate = {
+                            online: live,
+                            ip: srvHost || 'Aternos Cloud',
+                            port: srvPort || 25565,
+                            version: live ? (d.version?.name || 'Java 26.3') : 'Java 26.3 (Sleeping)',
+                            protocol: d.version?.protocol || '--',
+                            software: 'Java Edition',
+                            players: {
+                                online: live ? (d.players?.online ?? 0) : 0,
+                                max: live ? (d.players?.max ?? 20) : 20,
+                                list: live ? (d.players?.sample || []) : []
+                            },
+                            motd: { clean: motdClean ? [motdClean] : [], html: [] },
+                            debug: { ping: live, srv: true, srvTarget: `${srvHost}:${srvPort}` },
+                            eula_blocked: false,
+                            plugins: [],
+                            mods: [],
+                            relayUsed: 'minetools.eu'
+                        };
+                    } else if (item.source === 'mcapi.us') {
+                        const motdClean = String(d.motd || '');
+                        const live = checkLiveOnline(d.online, d.server?.name, motdClean, d.players?.max);
+                        diagnosticSummary.push(`mcapi: online=${d.online}, ver="${d.server?.name || ''}"`);
+                        candidate = {
+                            online: live,
+                            ip: srvHost || 'Aternos Cloud',
+                            port: srvPort || 25565,
+                            version: live ? (d.server?.name || 'Java 26.3') : 'Java 26.3 (Sleeping)',
+                            protocol: d.server?.protocol || '--',
+                            software: 'Java Edition',
+                            players: {
+                                online: live ? (d.players?.now ?? 0) : 0,
+                                max: live ? (d.players?.max ?? 20) : 20,
+                                list: []
+                            },
+                            motd: { clean: motdClean ? [motdClean] : [], html: [] },
+                            debug: { ping: live, srv: Boolean(srvHost), srvTarget: srvHost ? `${srvHost}:${srvPort}` : 'Active' },
+                            eula_blocked: false,
+                            plugins: [],
+                            mods: [],
+                            relayUsed: 'mcapi.us'
+                        };
+                    }
+
+                    if (candidate && candidate.online) {
+                        normalized = candidate;
+                        break;
+                    }
+                    if (!normalized && candidate) {
+                        normalized = candidate;
+                    }
+                }
+
+                const rawDiagEl = document.getElementById('diag-raw-response');
+                if (rawDiagEl) {
+                    rawDiagEl.textContent = diagnosticSummary.length
+                        ? diagnosticSummary.join(' | ')
+                        : 'All external telemetry relays timed out or returned no data (sandboxed preview blocks outbound network calls).';
+                }
+
+                if (!normalized) {
+                    throw new Error('All telemetry relays unreachable');
+                }
+
+                if (relayLabel && normalized.relayUsed) {
+                    relayLabel.textContent = `${normalized.relayUsed} (${normalized.debug?.srvTarget || SERVER_IP})`;
+                }
+
+                updateDashboardUI(normalized, latency);
+                if (manualTrigger) {
+                    showToast(normalized.online ? 'Telemetry synced: Server ONLINE!' : 'Telemetry synced (Server sleeping)', normalized.online ? 'success' : 'info');
+                }
+            } catch (error) {
+                console.warn('Telemetry fetch fallback:', error);
+                updateDashboardUI({
+                    online: false,
+                    ip: 'Aternos Cloud',
+                    port: 25565,
+                    version: 'Java 26.3 (Sleeping)',
+                    software: 'Aternos Standby',
+                    players: { online: 0, max: 20, list: [] },
+                    motd: { clean: ['Space Cat SMP — Start server on Aternos to wake node.'] },
+                    debug: { ping: false, srv: true }
+                }, '--');
+                if (manualTrigger) {
+                    showToast('Could not reach live relays (preview sandbox or offline)', 'warning');
+                }
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                countdown = 30;
+            }
+        }
+
+        // Update all DOM Elements with Telemetry Data
+        function updateDashboardUI(data, latency) {
+            const isOnline = Boolean(data.online);
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('last-updated-text').textContent = `Updated ${nowStr}`;
+
+            // 1. Navbar Status Badge
+            const navBadge = document.getElementById('nav-status-badge');
+            if (isOnline) {
+                navBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400';
+                navBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE`;
+            } else {
+                navBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold bg-rose-500/15 border border-rose-500/40 text-rose-400';
+                navBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> OFFLINE / SLEEP`;
+            }
+
+            // 2. Primary Status Card
+            const statStatus = document.getElementById('stat-status');
+            const statStatusSub = document.getElementById('stat-status-sub');
+            const statStatusBar = document.getElementById('stat-status-bar');
+            if (isOnline) {
+                statStatus.textContent = 'ONLINE';
+                statStatus.className = 'text-2xl font-bold font-mono text-emerald-400';
+                statStatusSub.textContent = 'Accepting incoming connections';
+                statStatusBar.className = 'bg-emerald-400 h-full w-full transition-all duration-500';
+            } else {
+                statStatus.textContent = 'OFFLINE';
+                statStatus.className = 'text-2xl font-bold font-mono text-rose-400';
+                statStatusSub.textContent = 'Aternos instance sleeping';
+                statStatusBar.className = 'bg-rose-500 h-full w-1/4 transition-all duration-500';
+            }
+
+            // 3. Players Card & Roster
+            const onlinePlayers = isOnline ? (data.players?.online ?? 0) : 0;
+            const maxPlayers = data.players?.max ?? 20;
+            const pct = maxPlayers > 0 ? Math.min(100, Math.round((onlinePlayers / maxPlayers) * 100)) : 0;
+
+            document.getElementById('stat-players-online').textContent = onlinePlayers;
+            document.getElementById('stat-players-max').textContent = maxPlayers;
+            document.getElementById('stat-players-sub').textContent = `${pct}% capacity utilized`;
+            document.getElementById('stat-players-bar').style.width = `${pct}%`;
+            document.getElementById('roster-count-badge').textContent = `${onlinePlayers} Online`;
+
+            const rosterContainer = document.getElementById('player-roster-container');
+            const playerList = data.players?.list || [];
+
+            if (isOnline && playerList.length > 0) {
+                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5';
+                rosterContainer.innerHTML = playerList.map(p => {
+                    const name = typeof p === 'string' ? p : (p.name_clean || p.name || 'Player');
+                    return `
+                        <div class="flex items-center gap-2.5 bg-slate-900/90 px-3 py-2 rounded-xl border border-blue-900/50">
+                            <img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/24" alt="${name}" onerror="this.src='https://placehold.co/24x24/3b82f6/ffffff?text=P'" class="w-6 h-6 rounded">
+                            <span class="text-xs font-mono text-white truncate">${name}</span>
+                        </div>
+                    `;
+                }).join('');
+            } else if (isOnline && onlinePlayers > 0) {
+                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 flex items-center justify-center text-xs text-sky-300 font-mono';
+                rosterContainer.textContent = `${onlinePlayers} player(s) currently active (Anonymous player list enabled on server).`;
+            } else if (isOnline) {
+                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 flex items-center justify-center text-xs text-slate-400 font-mono';
+                rosterContainer.textContent = 'Server is online and empty — be the first to join!';
+            } else {
+                rosterContainer.className = 'bg-black/75 border border-blue-950 rounded-2xl p-4 flex items-center justify-center text-xs text-slate-400 font-mono';
+                rosterContainer.textContent = 'No player list reported (server offline or sleeping).';
+            }
+
+            // 4. Version & Protocol
+            document.getElementById('stat-version').textContent = data.version || 'Java 26.3';
+            document.getElementById('stat-software').textContent = data.software ? `Software: ${data.software}` : 'Edition: Java';
+            document.getElementById('stat-protocol-badge').textContent = `PROTO: ${data.protocol || '--'}`;
+
+            // 5. Network & Latency
+            document.getElementById('stat-ping').textContent = isOnline ? `${latency} ms` : 'SLEEP';
+            document.getElementById('stat-ip-resolved').textContent = `Host: ${data.ip || 'Aternos Cloud'}`;
+            document.getElementById('stat-srv-badge').textContent = data.debug?.srv ? 'SRV: RESOLVED' : 'SRV: DIRECT';
+
+            // 6. MOTD Rendering (Sanitized against Aternos offline ads)
+            const motdEl = document.getElementById('motd-container');
+            const rawClean = Array.isArray(data.motd?.clean) ? data.motd.clean.join(' ') : String(data.motd?.clean || '');
+            if (!isOnline || rawClean.toLowerCase().includes('offline')) {
+                motdEl.innerHTML = `<span class="text-rose-400 font-semibold block">This server is currently offline.</span><span class="text-slate-400 text-xs block mt-1">Start the server on Aternos to wake up Space Cat SMP.</span>`;
+            } else if (data.motd?.html && data.motd.html.length > 0) {
+                motdEl.innerHTML = data.motd.html.map(line => `<div class="truncate">${line}</div>`).join('');
+            } else if (rawClean) {
+                motdEl.innerHTML = `<div class="text-blue-200">${formatMotd(rawClean)}</div>`;
+            } else {
+                motdEl.innerHTML = `<span class="text-blue-300">Space Cat SMP 26.3 — Survival Multiplayer</span>`;
+            }
+
+            // 7. Deep Diagnostics Table
+            document.getElementById('diag-hostname').textContent = SERVER_IP;
+            document.getElementById('diag-ip').textContent = data.ip || '--';
+            document.getElementById('diag-port').textContent = data.port || '25565';
+            document.getElementById('diag-eula').textContent = data.eula_blocked ? 'Yes' : 'No';
+            document.getElementById('diag-eula').className = data.eula_blocked ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold';
+            document.getElementById('diag-srv').textContent = data.debug?.srv ? 'Active (_minecraft._tcp)' : 'Standard';
+
+            const pluginCount = data.plugins?.length || 0;
+            const modCount = data.mods?.length || 0;
+            if (pluginCount > 0 || modCount > 0) {
+                document.getElementById('diag-mods').textContent = `${pluginCount} Plugins / ${modCount} Mods`;
+            } else {
+                document.getElementById('diag-mods').textContent = 'Vanilla / Hidden';
+            }
+        }
+
+        // Strip Minecraft formatting codes cleanly
+        function formatMotd(text) {
+            return String(text || '').replace(/§[0-9a-fk-or]/gi, '');
+        }
+
+        // Clipboard Copy Helper
+        function copyToClipboard(text, label) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`${label} copied to clipboard!`, 'success');
+            } catch (err) {
+                showToast(`Could not copy ${label}`, 'warning');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Custom Toast Notification (No alert() used)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                info: 'bg-blue-950/95 border-blue-500/50 text-blue-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                info: 'fa-circle-info text-blue-400',
+                warning: 'fa-triangle-exclamation text-amber-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==========================================
+        // Interactive Deterministic Seed Map (3805710817224331563)
+        // ==========================================
+        let mapCenterX = 0;
+        let mapCenterZ = 0;
+        let mapScale = 1.0; // pixels per 16-block chunk
+        let isDraggingMap = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let pinchStartDist = 0;
+        let pinchStartScale = 1.0;
+        let isMapFullscreen = false;
+
+        function hash2D(x, z) {
+            let h = Math.imul(x, 374761393) + Math.imul(z, 668265263) + 1081722433;
+            h = Math.imul(h ^ (h >>> 13), 1274126177);
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+        }
+
+        function smoothNoise(x, z) {
+            const xi = Math.floor(x);
+            const zi = Math.floor(z);
+            const xf = x - xi;
+            const zf = z - zi;
+            const u = xf * xf * (3 - 2 * xf);
+            const v = zf * zf * (3 - 2 * zf);
+
+            const n00 = hash2D(xi, zi);
+            const n10 = hash2D(xi + 1, zi);
+            const n01 = hash2D(xi, zi + 1);
+            const n11 = hash2D(xi + 1, zi + 1);
+
+            const nx0 = n00 * (1 - u) + n10 * u;
+            const nx1 = n01 * (1 - u) + n11 * u;
+            return nx0 * (1 - v) + nx1 * v;
+        }
+
+        function fbmNoise(x, z) {
+            let val = 0;
+            let amp = 0.5;
+            let freq = 1;
+            for (let i = 0; i < 4; i++) {
+                val += smoothNoise(x * freq, z * freq) * amp;
+                freq *= 2.02;
+                amp *= 0.5;
+            }
+            return val;
+        }
+
+        function getBiomeAt(blockX, blockZ) {
+            const cont = fbmNoise(blockX / 680 + 14.3, blockZ / 680 - 9.7);
+            const temp = fbmNoise(blockX / 520 - 31.1, blockZ / 520 + 22.8);
+            const humid = fbmNoise(blockX / 480 + 7.4, blockZ / 480 + 41.2);
+
+            if (cont < 0.34) return { name: 'Deep Ocean', color: '#1d4ed8' };
+            if (cont < 0.41) return { name: 'Ocean', color: '#2563eb' };
+            if (cont < 0.44) return { name: 'Beach', color: '#fde047' };
+            if (cont > 0.72) return { name: 'Jagged Peaks', color: '#f8fafc' };
+            if (temp < 0.33) return { name: 'Snowy Plains', color: '#e2e8f0' };
+            if (temp > 0.67 && humid < 0.45) return { name: 'Desert', color: '#facc15' };
+            if (temp > 0.62 && humid >= 0.45) return { name: 'Jungle', color: '#16a34a' };
+            if (humid > 0.56) return { name: 'Forest', color: '#15803d' };
+            return { name: 'Plains', color: '#4ade80' };
+        }
+
+        function renderSeedMap() {
+            const canvas = document.getElementById('seed-map-canvas');
+            const wrapper = document.getElementById('seed-map-wrapper');
+            if (!canvas || !wrapper) return;
+
+            const rect = wrapper.getBoundingClientRect();
+            const width = Math.max(1, Math.floor(rect.width));
+            const height = Math.max(1, Math.floor(rect.height));
+
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            const ctx = canvas.getContext('2d');
+            const step = 4; // 4px blocks for smooth pan/zoom
+            const blocksPerPixel = 4 / mapScale;
+
+            for (let py = 0; py < height; py += step) {
+                const worldZ = mapCenterZ + (py - height / 2) * blocksPerPixel;
+                for (let px = 0; px < width; px += step) {
+                    const worldX = mapCenterX + (px - width / 2) * blocksPerPixel;
+                    const biome = getBiomeAt(worldX, worldZ);
+                    ctx.fillStyle = biome.color;
+                    ctx.fillRect(px, py, step, step);
+                }
+            }
+
+            // Draw subtle chunk grid lines
+            ctx.strokeStyle = 'rgba(2, 4, 10, 0.14)';
+            ctx.lineWidth = 1;
+            const gridBlocks = 128;
+            const gridPx = gridBlocks / blocksPerPixel;
+            if (gridPx >= 16) {
+                const startWorldX = mapCenterX - (width / 2) * blocksPerPixel;
+                const firstGridX = Math.floor(startWorldX / gridBlocks) * gridBlocks;
+                for (let wx = firstGridX; wx < startWorldX + width * blocksPerPixel; wx += gridBlocks) {
+                    const sx = width / 2 + (wx - mapCenterX) / blocksPerPixel;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 0);
+                    ctx.lineTo(sx, height);
+                    ctx.stroke();
+                }
+
+                const startWorldZ = mapCenterZ - (height / 2) * blocksPerPixel;
+                const firstGridZ = Math.floor(startWorldZ / gridBlocks) * gridBlocks;
+                for (let wz = firstGridZ; wz < startWorldZ + height * blocksPerPixel; wz += gridBlocks) {
+                    const sy = height / 2 + (wz - mapCenterZ) / blocksPerPixel;
+                    ctx.beginPath();
+                    ctx.moveTo(0, sy);
+                    ctx.lineTo(width, sy);
+                    ctx.stroke();
+                }
+            }
+
+            // Draw Spawn Marker (0, 0)
+            const spawnScreenX = width / 2 + (0 - mapCenterX) / blocksPerPixel;
+            const spawnScreenY = height / 2 + (0 - mapCenterZ) / blocksPerPixel;
+            if (spawnScreenX >= -20 && spawnScreenX <= width + 20 && spawnScreenY >= -20 && spawnScreenY <= height + 20) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(spawnScreenX, spawnScreenY, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#3b82f6';
+                ctx.beginPath();
+                ctx.arc(spawnScreenX, spawnScreenY, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#02040a';
+                ctx.lineWidth = 3;
+                ctx.strokeText('SPAWN (0,0)', spawnScreenX + 9, spawnScreenY + 3);
+                ctx.fillText('SPAWN (0,0)', spawnScreenX + 9, spawnScreenY + 3);
+            }
+        }
+
+        function zoomSeedMap(factor) {
+            mapScale = Math.min(8, Math.max(0.25, mapScale * factor));
+            renderSeedMap();
+        }
+
+        function resetSeedMap() {
+            mapCenterX = 0;
+            mapCenterZ = 0;
+            mapScale = 1.0;
+            renderSeedMap();
+            updateMapHud(0, 0);
+        }
+
+        function toggleFullscreenMap() {
+            const wrapper = document.getElementById('seed-map-wrapper');
+            const fsControls = document.getElementById('fullscreen-map-controls');
+            const navbar = document.getElementById('main-navbar');
+            if (!wrapper) return;
+
+            isMapFullscreen = !isMapFullscreen;
+            if (isMapFullscreen) {
+                wrapper.classList.add('map-fullscreen');
+                if (fsControls) fsControls.classList.remove('hidden');
+                if (navbar) navbar.classList.add('hidden');
+                document.body.style.overflow = 'hidden';
+            } else {
+                wrapper.classList.remove('map-fullscreen');
+                if (fsControls) fsControls.classList.add('hidden');
+                if (navbar) navbar.classList.remove('hidden');
+                document.body.style.overflow = '';
+            }
+            setTimeout(renderSeedMap, 30);
+        }
+
+        function updateMapHud(worldX, worldZ) {
+            const coordsEl = document.getElementById('map-coords');
+            const biomeEl = document.getElementById('map-biome');
+            if (!coordsEl || !biomeEl) return;
+            const bx = Math.round(worldX);
+            const bz = Math.round(worldZ);
+            const biome = getBiomeAt(bx, bz);
+            coordsEl.textContent = `X: ${bx}, Z: ${bz}`;
+            biomeEl.textContent = biome.name;
+        }
+
+        function initSeedMap() {
+            const canvas = document.getElementById('seed-map-canvas');
+            if (!canvas) return;
+
+            // Mouse Drag & Hover
+            canvas.addEventListener('mousedown', (e) => {
+                isDraggingMap = true;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const blocksPerPixel = 4 / mapScale;
+                if (isDraggingMap) {
+                    const dx = e.clientX - dragStartX;
+                    const dy = e.clientY - dragStartY;
+                    dragStartX = e.clientX;
+                    dragStartY = e.clientY;
+                    mapCenterX -= dx * blocksPerPixel;
+                    mapCenterZ -= dy * blocksPerPixel;
+                    renderSeedMap();
+                }
+                if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                    const wx = mapCenterX + (e.clientX - rect.left - rect.width / 2) * blocksPerPixel;
+                    const wz = mapCenterZ + (e.clientY - rect.top - rect.height / 2) * blocksPerPixel;
+                    updateMapHud(wx, wz);
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDraggingMap = false;
+            });
+
+            // Wheel Zoom
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                zoomSeedMap(e.deltaY < 0 ? 1.15 : 0.87);
+            }, { passive: false });
+
+            // Touch Pan & Pinch-to-Zoom
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDraggingMap = true;
+                    dragStartX = e.touches[0].clientX;
+                    dragStartY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    isDraggingMap = false;
+                    pinchStartDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    pinchStartScale = mapScale;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const blocksPerPixel = 4 / mapScale;
+                if (e.touches.length === 1 && isDraggingMap) {
+                    const dx = e.touches[0].clientX - dragStartX;
+                    const dy = e.touches[0].clientY - dragStartY;
+                    dragStartX = e.touches[0].clientX;
+                    dragStartY = e.touches[0].clientY;
+                    mapCenterX -= dx * blocksPerPixel;
+                    mapCenterZ -= dy * blocksPerPixel;
+                    renderSeedMap();
+                    updateMapHud(mapCenterX, mapCenterZ);
+                } else if (e.touches.length === 2 && pinchStartDist > 0) {
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    mapScale = Math.min(8, Math.max(0.25, pinchStartScale * (dist / pinchStartDist)));
+                    renderSeedMap();
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                isDraggingMap = false;
+                pinchStartDist = 0;
+            });
+
+            // Exit Fullscreen on Escape Key
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && isMapFullscreen) {
+                    toggleFullscreenMap();
+                }
+            });
+
+            window.addEventListener('resize', renderSeedMap);
+            renderSeedMap();
+        }
+
+        // Countdown Auto-Refresh Loop
+        function startCountdown() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                countdown--;
+                const timerEl = document.getElementById('countdown-timer');
+                if (timerEl) timerEl.textContent = `${countdown}s`;
+                if (countdown <= 0) {
+                    countdown = 30;
+                    fetchTelemetry(false);
+                }
+            }, 1000);
+        }
+
+        // Initialize on Window Load
+        window.onload = function () {
+            initSeedMap();
+            fetchTelemetry(false);
+            startCountdown();
+
+            // Register Service Worker for PWA Offline Support
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        };
+    </script>
+</body>
+</html>
