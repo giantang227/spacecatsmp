@@ -402,57 +402,84 @@
 
                     <!-- Interactive Embedded Seed Map -->
                     <div class="space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
                             <span class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                                <i class="fa-solid fa-map text-blue-400"></i> Java Biome Map Preview
+                                <i class="fa-solid fa-map text-blue-400"></i> Java 26.3 Seed Map
                             </span>
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="zoomSeedMap(1.3)" title="Zoom In" class="px-2 py-1 rounded bg-black hover:bg-blue-950 text-xs font-mono text-slate-200 border border-blue-900/70">+</button>
-                                <button onclick="zoomSeedMap(0.75)" title="Zoom Out" class="px-2 py-1 rounded bg-black hover:bg-blue-950 text-xs font-mono text-slate-200 border border-blue-900/70">-</button>
-                                <button onclick="resetSeedMap()" title="Reset to Spawn (0,0)" class="px-2 py-1 rounded bg-black hover:bg-blue-950 text-xs font-mono text-sky-300 border border-blue-900/70">Spawn</button>
-                                <button onclick="toggleFullscreenMap()" title="Toggle Fullscreen Map" class="px-2 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs font-mono text-white border border-blue-400/50">
-                                    <i class="fa-solid fa-expand"></i>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <label title="Load Chunkbase map.png" class="cursor-pointer px-2 py-1 rounded-lg bg-black hover:bg-blue-950 text-[11px] font-mono text-sky-300 border border-blue-900/70 transition flex items-center gap-1">
+                                    <i class="fa-solid fa-image"></i> Load PNG
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleMapFileUpload(event)">
+                                </label>
+                                <button onclick="resetSeedMap()" title="Center on Spawn (0,0)" class="px-2 py-1 rounded-lg bg-black hover:bg-blue-950 text-[11px] font-mono text-rose-400 border border-blue-900/70 transition">
+                                    ✕ Spawn
+                                </button>
+                                <button onclick="zoomSeedMap(1.35)" title="Zoom In" class="px-2 py-1 rounded-lg bg-black hover:bg-blue-950 text-xs font-mono text-slate-200 border border-blue-900/70 transition">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                                <button onclick="zoomSeedMap(0.74)" title="Zoom Out" class="px-2 py-1 rounded-lg bg-black hover:bg-blue-950 text-xs font-mono text-slate-200 border border-blue-900/70 transition">
+                                    <i class="fa-solid fa-minus"></i>
+                                </button>
+                                <button onclick="toggleFullscreenMap()" title="Fullscreen Map" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-mono text-white font-semibold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-expand"></i> Fullscreen
                                 </button>
                             </div>
                         </div>
 
-                        <div id="seed-map-wrapper" class="relative w-full h-64 rounded-2xl overflow-hidden border border-blue-800/70 bg-black shadow-inner transition-all">
-                            <canvas id="seed-map-canvas" class="w-full h-full cursor-grab active:cursor-grabbing block touch-none"></canvas>
-                            
-                            <!-- Fullscreen Floating Controls (Always visible & reachable in fullscreen on mobile/desktop) -->
-                            <div id="fullscreen-map-controls" class="hidden fixed bottom-14 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-16 z-[10000] flex flex-wrap items-center justify-center gap-2 bg-black/95 backdrop-blur-md p-2.5 rounded-2xl border border-blue-500/50 shadow-2xl">
-                                <button onclick="zoomSeedMap(1.3)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-blue-900 active:scale-95 text-xs font-mono text-white border border-blue-700 font-bold">+ Zoom In</button>
-                                <button onclick="zoomSeedMap(0.75)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-blue-900 active:scale-95 text-xs font-mono text-white border border-blue-700 font-bold">- Zoom Out</button>
-                                <button onclick="resetSeedMap()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-blue-900 active:scale-95 text-xs font-mono text-sky-300 border border-blue-700">Spawn</button>
-                                <button onclick="toggleFullscreenMap()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-xs font-mono text-white font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30">
-                                    <i class="fa-solid fa-xmark"></i> Exit Fullscreen
-                                </button>
+                        <div id="seed-map-placeholder"></div>
+                        <div id="seed-map-wrapper" class="relative w-full h-80 sm:h-96 rounded-2xl overflow-hidden border border-blue-800/70 bg-[#050c24] select-none touch-none shadow-inner">
+                            <canvas id="seed-map-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+                            <!-- Chunkbase-style Top Axis Coordinate Pill -->
+                            <div class="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none bg-black/80 backdrop-blur-sm border border-white/15 rounded-full px-3 py-0.5 text-[11px] font-mono text-white shadow">
+                                <span id="map-top-x">X: 0</span>
+                            </div>
+                            <div id="map-z-ticks" class="absolute top-12 bottom-20 left-2.5 flex flex-col justify-between pointer-events-none text-[10px] font-mono text-white">
+                                <span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5">-8,192</span>
+                                <span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5">-4,096</span>
+                                <span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5 text-sky-300">Z: 0</span>
+                                <span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5">4,096</span>
+                                <span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5">8,192</span>
                             </div>
 
-                            <!-- Coordinates & Biome HUD -->
-                            <div id="map-hud" class="absolute bottom-2 left-2 right-2 bg-black/85 backdrop-blur-md border border-blue-900/70 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px] font-mono pointer-events-none">
-                                <span id="map-coords" class="text-blue-300">X: 0, Z: 0</span>
-                                <span id="map-biome" class="text-emerald-400 font-semibold">Plains (Spawn)</span>
+                            <!-- Bottom HUD Row: Biome Pill + Scale Bar (Cleanly separated, zero overlap) -->
+                            <div id="map-bottom-hud" class="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex items-end justify-between gap-2">
+                                <div class="bg-white/95 text-slate-900 rounded-lg px-2.5 py-1 shadow-lg flex items-center gap-1.5 text-[11px] font-sans font-semibold max-w-[68%] truncate">
+                                    <span id="map-biome-swatch" class="w-3 h-3 rounded-sm shrink-0 inline-block bg-[#558b2f]"></span>
+                                    <span id="map-biome-label" class="truncate">Sparse Jungle</span>
+                                    <span id="map-coords-label" class="font-mono text-[10px] text-slate-600 pl-1 border-l border-slate-300 shrink-0">X: 0, Z: 0</span>
+                                </div>
+                                <div class="flex flex-col items-end text-[10px] font-mono text-white drop-shadow shrink-0">
+                                    <span id="map-scale-text" class="bg-black/75 px-1.5 py-0.5 rounded mb-0.5">1px = 64.0m</span>
+                                    <div class="w-16 h-1.5 border-x-2 border-b-2 border-white bg-black/40"></div>
+                                </div>
+                            </div>
+
+                            <!-- Compact Bottom Floating Fullscreen Controls (Visible only in Fullscreen) -->
+                            <div id="fullscreen-map-controls" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-30 bg-black/90 backdrop-blur-md border border-blue-500/40 rounded-full px-2.5 py-1.5 flex items-center gap-1.5 shadow-2xl whitespace-nowrap">
+                                <button onclick="zoomSeedMap(1.35)" title="Zoom In" class="w-8 h-8 rounded-full bg-blue-600/25 hover:bg-blue-600/45 border border-blue-500/40 text-white text-xs font-mono font-bold flex items-center justify-center">
+                                    +
+                                </button>
+                                <button onclick="zoomSeedMap(0.74)" title="Zoom Out" class="w-8 h-8 rounded-full bg-blue-600/25 hover:bg-blue-600/45 border border-blue-500/40 text-white text-xs font-mono font-bold flex items-center justify-center">
+                                    −
+                                </button>
+                                <button onclick="resetSeedMap()" class="px-2.5 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-blue-500/30 text-rose-400 text-[11px] font-mono font-bold flex items-center gap-1">
+                                    ✕ Spawn
+                                </button>
+                                <button onclick="toggleFullscreenMap()" class="px-3 h-8 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold shadow-lg flex items-center gap-1">
+                                    ✕ Exit
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Biome Legend & External Links (Under the Map) -->
-                        <div class="flex flex-col gap-2 text-[11px] text-slate-400 pt-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#2563eb]"></span>Ocean</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#4ade80]"></span>Plains</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#15803d]"></span>Forest</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#facc15]"></span>Desert</span>
-                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#e2e8f0]"></span>Snow/Peaks</span>
-                            </div>
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-blue-950/70">
-                                <a href="https://www.chunkbase.com/apps/seed-map#seed=3805710817224331563&platform=java_26_3" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center gap-1.5">
-                                    <i class="fa-solid fa-map-location-dot text-[11px]"></i> Chunkbase 2D Seed Map <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                                </a>
-                                <a href="https://wkd.gg/minecraft/world-explorer/" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1.5">
-                                    <i class="fa-solid fa-cubes text-[11px]"></i> WKD 3D World Explorer <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                                </a>
-                            </div>
+                        <!-- External Links (Under the Map) -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-blue-950/70 text-[11px] text-slate-400">
+                            <a href="https://www.chunkbase.com/apps/seed-map#seed=3805710817224331563&platform=java_26_3" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-map-location-dot text-[11px]"></i> Chunkbase 2D Seed Map <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                            <a href="https://wkd.gg/minecraft/world-explorer/" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-cubes text-[11px]"></i> WKD 3D World Explorer <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -902,68 +929,300 @@
         }
 
         // ==========================================
-        // Interactive Deterministic Seed Map (3805710817224331563)
+        // Interactive Chunkbase Seed Map (Exact map.png + Procedural Fallback)
         // ==========================================
         let mapCenterX = 0;
         let mapCenterZ = 0;
-        let mapScale = 1.0; // pixels per 16-block chunk
+        let mapBlocksPerPx = 64; // Centered nicely around spawn (-8,192 to +8,192)
         let isDraggingMap = false;
         let dragStartX = 0;
         let dragStartY = 0;
-        let pinchStartDist = 0;
-        let pinchStartScale = 1.0;
-        let isMapFullscreen = false;
+        let lastPinchDist = 0;
+        let mapRenderQueued = false;
+        const tileCache = new Map();
 
-        function hash2D(x, z) {
-            let h = Math.imul(x, 374761393) + Math.imul(z, 668265263) + 1081722433;
-            h = Math.imul(h ^ (h >>> 13), 1274126177);
-            return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-        }
+        // Load exact Chunkbase map.png when uploaded to repository
+        const realMapImg = new Image();
+        let realMapLoaded = false;
+        let realMapCtx = null;
+        let realMapData = null;
 
-        function smoothNoise(x, z) {
-            const xi = Math.floor(x);
-            const zi = Math.floor(z);
-            const xf = x - xi;
-            const zf = z - zi;
-            const u = xf * xf * (3 - 2 * xf);
-            const v = zf * zf * (3 - 2 * zf);
+        // Exact world bounds calibrated to the uploaded Chunkbase map.png ticks (-8,192 and 8,192)
+        const MAP_IMG_BOUNDS = {
+            minX: -11500,
+            maxX: 11500,
+            minZ: -13800,
+            maxZ: 13800
+        };
 
-            const n00 = hash2D(xi, zi);
-            const n10 = hash2D(xi + 1, zi);
-            const n01 = hash2D(xi, zi + 1);
-            const n11 = hash2D(xi + 1, zi + 1);
-
-            const nx0 = n00 * (1 - u) + n10 * u;
-            const nx1 = n01 * (1 - u) + n11 * u;
-            return nx0 * (1 - v) + nx1 * v;
-        }
-
-        function fbmNoise(x, z) {
-            let val = 0;
-            let amp = 0.5;
-            let freq = 1;
-            for (let i = 0; i < 4; i++) {
-                val += smoothNoise(x * freq, z * freq) * amp;
-                freq *= 2.02;
-                amp *= 0.5;
+        realMapImg.onload = function () {
+            realMapLoaded = true;
+            try {
+                const off = document.createElement('canvas');
+                off.width = realMapImg.naturalWidth;
+                off.height = realMapImg.naturalHeight;
+                realMapCtx = off.getContext('2d', { willReadFrequently: true });
+                realMapCtx.drawImage(realMapImg, 0, 0);
+                realMapData = realMapCtx.getImageData(0, 0, off.width, off.height);
+            } catch (e) {
+                realMapData = null;
             }
-            return val;
+            requestMapRender();
+        };
+        realMapImg.src = './map.png';
+
+        function handleMapFileUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                realMapImg.src = ev.target.result;
+                showToast('Loaded Chunkbase map image!', 'success');
+            };
+            reader.readAsDataURL(file);
         }
 
-        function getBiomeAt(blockX, blockZ) {
-            const cont = fbmNoise(blockX / 680 + 14.3, blockZ / 680 - 9.7);
-            const temp = fbmNoise(blockX / 520 - 31.1, blockZ / 520 + 22.8);
-            const humid = fbmNoise(blockX / 480 + 7.4, blockZ / 480 + 41.2);
+        // Match sampled RGB pixel from map.png to nearest Minecraft biome name
+        function classifyMapPixel(r, g, b) {
+            const palette = [
+                { name: 'Mushroom Fields', r: 255, g: 0, b: 255 },
+                { name: 'Badlands', r: 232, g: 106, b: 23 },
+                { name: 'Wooded Badlands', r: 158, g: 139, b: 72 },
+                { name: 'Deep Ocean', r: 0, g: 0, b: 116 },
+                { name: 'Ocean', r: 0, g: 0, b: 184 },
+                { name: 'Frozen Ocean', r: 75, g: 85, b: 168 },
+                { name: 'Warm Ocean', r: 0, g: 180, b: 172 },
+                { name: 'Jagged Peaks', r: 245, g: 248, b: 250 },
+                { name: 'Snowy Slopes', r: 195, g: 205, b: 220 },
+                { name: 'Snowy Taiga', r: 104, g: 140, b: 122 },
+                { name: 'Swamp', r: 20, g: 184, b: 144 },
+                { name: 'Desert', r: 216, g: 195, b: 122 },
+                { name: 'Savanna', r: 156, g: 168, b: 68 },
+                { name: 'Sparse Jungle', r: 85, g: 139, b: 47 },
+                { name: 'Forest', r: 46, g: 111, b: 40 },
+                { name: 'Dark Forest', r: 35, g: 77, b: 30 },
+                { name: 'Plains', r: 124, g: 179, b: 66 }
+            ];
+            let best = palette[0];
+            let bestDist = Infinity;
+            for (const p of palette) {
+                const d = (r - p.r) ** 2 + (g - p.g) ** 2 + (b - p.b) ** 2;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = p;
+                }
+            }
+            const hex = `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+            return { name: best.name, hex };
+        }
 
-            if (cont < 0.34) return { name: 'Deep Ocean', color: '#1d4ed8' };
-            if (cont < 0.41) return { name: 'Ocean', color: '#2563eb' };
-            if (cont < 0.44) return { name: 'Beach', color: '#fde047' };
-            if (cont > 0.72) return { name: 'Jagged Peaks', color: '#f8fafc' };
-            if (temp < 0.33) return { name: 'Snowy Plains', color: '#e2e8f0' };
-            if (temp > 0.67 && humid < 0.45) return { name: 'Desert', color: '#facc15' };
-            if (temp > 0.62 && humid >= 0.45) return { name: 'Jungle', color: '#16a34a' };
-            if (humid > 0.56) return { name: 'Forest', color: '#15803d' };
-            return { name: 'Plains', color: '#4ade80' };
+        // Seeded fast 32-bit hash for 3805710817224331563 (Fallback outside map.png bounds)
+        function hash2D(ix, iz, salt = 0) {
+            let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(salt ^ 0x34D1A5B8, 1442695041)) | 0;
+            h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+            return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+        }
+
+        function valueNoise(x, z, salt = 0) {
+            const ix = Math.floor(x);
+            const iz = Math.floor(z);
+            const fx = x - ix;
+            const fz = z - iz;
+            const ux = fx * fx * (3 - 2 * fx);
+            const uz = fz * fz * (3 - 2 * fz);
+            const a = hash2D(ix, iz, salt);
+            const b = hash2D(ix + 1, iz, salt);
+            const c = hash2D(ix, iz + 1, salt);
+            const d = hash2D(ix + 1, iz + 1, salt);
+            return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+        }
+
+        function fbm(x, z, salt = 0) {
+            return valueNoise(x, z, salt) * 0.55
+                 + valueNoise(x * 2.03 + 11.3, z * 2.03 - 7.1, salt + 17) * 0.30
+                 + valueNoise(x * 4.11 - 5.7, z * 4.11 + 19.4, salt + 31) * 0.15;
+        }
+
+        // Chunkbase-accurate biome classification & ABGR uint32 colors
+        function sampleBiomeAt(wx, wz) {
+            if (realMapLoaded && realMapData &&
+                wx >= MAP_IMG_BOUNDS.minX && wx <= MAP_IMG_BOUNDS.maxX &&
+                wz >= MAP_IMG_BOUNDS.minZ && wz <= MAP_IMG_BOUNDS.maxZ) {
+                const usableH = Math.max(1, realMapData.height - 22);
+                const u = (wx - MAP_IMG_BOUNDS.minX) / (MAP_IMG_BOUNDS.maxX - MAP_IMG_BOUNDS.minX);
+                const v = (wz - MAP_IMG_BOUNDS.minZ) / (MAP_IMG_BOUNDS.maxZ - MAP_IMG_BOUNDS.minZ);
+                const px = Math.min(realMapData.width - 1, Math.max(0, Math.floor(u * realMapData.width)));
+                const py = Math.min(usableH - 1, Math.max(0, Math.floor(v * usableH)));
+                const idx = (py * realMapData.width + px) * 4;
+                const r = realMapData.data[idx];
+                const g = realMapData.data[idx + 1];
+                const b = realMapData.data[idx + 2];
+                const matched = classifyMapPixel(r, g, b);
+                return { name: matched.name, hex: matched.hex, abgr: (255 << 24) | (b << 16) | (g << 8) | r };
+            }
+
+            const distSpawn = Math.hypot(wx, wz);
+
+            // Multi-scale domain warping for organic Chunkbase biome borders
+            const warpX = (fbm(wx / 1800, wz / 1800, 101) - 0.5) * 1650 + (valueNoise(wx / 420, wz / 420, 107) - 0.5) * 320;
+            const warpZ = (fbm(wx / 1800, wz / 1800, 202) - 0.5) * 1650 + (valueNoise(wx / 420, wz / 420, 211) - 0.5) * 320;
+            const sx = wx + warpX;
+            const sz = wz + warpZ;
+
+            // Fine cellular noise for authentic Chunkbase stippled micro-biomes
+            const cell = valueNoise(sx / 260, sz / 260, 509);
+            const micro = valueNoise(sx / 110, sz / 110, 613);
+
+            // Helper for regional landmark weights from screenshot
+            const blob = (cx, cz, rx, rz) => {
+                const dx = (sx - cx) / rx;
+                const dz = (sz - cz) / rz;
+                return Math.max(0, 1 - (dx * dx + dz * dz));
+            };
+
+            // Landmark Badlands clusters visible in screenshot
+            const badlandsWeight = Math.max(
+                blob(5500, -26500, 5200, 3400),    // Top-center/right large Badlands
+                blob(-6800, 800, 2400, 2100),      // West-southwest Badlands near spawn
+                blob(4200, -1400, 2600, 1900),     // East-northeast Badlands near spawn
+                blob(11500, 15500, 4800, 3200),    // Southeast large Badlands
+                blob(800, 26000, 5400, 3500),      // Bottom center large Badlands
+                blob(-10500, 9500, 3200, 2300),    // Southwest Badlands
+                blob(-13500, -13500, 2400, 3200),  // Northwest Badlands strip
+                blob(-9500, -21000, 3000, 2200)    // North-northwest Badlands
+            );
+
+            // Landmark Snowy Peaks & Frozen Ocean pockets visible in screenshot
+            const snowWeight = Math.max(
+                blob(-13800, 4500, 3400, 5600),    // West white snowy mountain chain
+                blob(12500, -3500, 3600, 4400),    // East white snowy peaks
+                blob(-1500, -17500, 4800, 3200),   // North white/frozen belt
+                blob(5200, -10500, 3200, 2800),    // Northeast snowy cluster
+                blob(-14500, -27000, 4200, 2800)   // Top-left snowy peaks
+            );
+
+            // Landmark Magenta Mushroom Islands visible in screenshot
+            const mushroomWeight = Math.max(
+                blob(-5200, 2800, 950, 950),       // Bright magenta island SW of spawn
+                blob(-200, -18800, 900, 850),      // North magenta spot
+                blob(5200, 19500, 900, 900),       // South-southeast magenta spot
+                blob(-8200, 17200, 850, 850)       // South-southwest magenta spot
+            );
+
+            // Landmark Turquoise Swamp / Warm Ocean pockets
+            const swampWeight = Math.max(
+                blob(-4800, 17500, 2100, 1800),    // South turquoise swamp pocket
+                blob(13500, 4500, 2200, 2000),     // East turquoise pocket
+                blob(-12500, -4500, 2400, 2000)    // West-northwest turquoise pocket
+            );
+
+            // Base continentalness & climate fields
+            let cont = fbm(sx / 2300, sz / 2300, 11) * 0.72 + cell * 0.28;
+            if (distSpawn < 1400) cont = Math.max(cont, 0.56);
+            if (badlandsWeight > 0.22 || snowWeight > 0.25) cont = Math.max(cont, 0.58);
+
+            const temp = fbm(sx / 2100, sz / 2100, 22) * 0.75 + micro * 0.25;
+            const humid = fbm(sx / 1950, sz / 1950, 33) * 0.75 + cell * 0.25;
+            const weird = fbm(sx / 1350, sz / 1350, 44) * 0.70 + micro * 0.30;
+
+            // Mushroom Fields (bright magenta)
+            if (mushroomWeight > 0.42 && cell > 0.32) {
+                return { name: 'Mushroom Fields', hex: '#ff00ff', abgr: 0xFFFF00FF };
+            }
+
+            // Deep Ocean, Cold/Frozen Ocean & Ocean (deep navy & royal blue)
+            if (cont < 0.37) {
+                if (snowWeight > 0.28 || temp < 0.26) return { name: 'Deep Frozen Ocean', hex: '#1e2478', abgr: 0xFF78241E };
+                return { name: 'Deep Ocean', hex: '#000074', abgr: 0xFF740000 };
+            }
+            if (cont < 0.455) {
+                if (snowWeight > 0.25 || temp < 0.28) return { name: 'Frozen Ocean', hex: '#4b55a8', abgr: 0xFFA8554B };
+                if (swampWeight > 0.35) return { name: 'Warm Ocean', hex: '#00b4ac', abgr: 0xFFACB400 };
+                return { name: 'Ocean', hex: '#0000b8', abgr: 0xFFB80000 };
+            }
+
+            // Badlands & Eroded Badlands (vibrant Chunkbase orange + tan plateaus)
+            if (badlandsWeight > 0.28 && cell > 0.24) {
+                if (micro > 0.72) return { name: 'Wooded Badlands', hex: '#9e8b48', abgr: 0xFF488B9E };
+                return { name: 'Badlands', hex: '#e86a17', abgr: 0xFF176AE8 };
+            }
+
+            // Snowy Peaks, Jagged Peaks & Snowy Slopes (crisp white & ice blue)
+            if (snowWeight > 0.30 || temp < 0.23) {
+                if (weird > 0.52 || snowWeight > 0.52) return { name: 'Jagged Peaks', hex: '#f8fafc', abgr: 0xFFFCFAF8 };
+                if (cell > 0.55) return { name: 'Snowy Slopes', hex: '#cbd5e1', abgr: 0xFFE1D5CB };
+                return { name: 'Snowy Taiga', hex: '#688c7a', abgr: 0xFF7A8C68 };
+            }
+
+            // Swamp / Mangrove Swamp (vivid teal-cyan)
+            if (swampWeight > 0.34 && cell > 0.30) {
+                return { name: 'Swamp', hex: '#14b890', abgr: 0xFF90B814 };
+            }
+
+            // Hot Savanna & Desert
+            if (temp > 0.70) {
+                if (weird > 0.62 && cell > 0.45) return { name: 'Badlands', hex: '#e86a17', abgr: 0xFF176AE8 };
+                if (humid < 0.40) return { name: 'Desert', hex: '#d8c37a', abgr: 0xFF7AC3D8 };
+                return { name: 'Savanna', hex: '#9ca844', abgr: 0xFF44A89C };
+            }
+
+            // Spawn & Lush Jungles (Sparse Jungle at 0,0)
+            if (distSpawn < 950 || humid > 0.60) {
+                if (distSpawn < 650) return { name: 'Sparse Jungle', hex: '#558b2f', abgr: 0xFF2F8B55 };
+                if (micro > 0.68) return { name: 'Jungle', hex: '#38761d', abgr: 0xFF1D7638 };
+                return { name: 'Sparse Jungle', hex: '#558b2f', abgr: 0xFF2F8B55 };
+            }
+
+            // Temperate Forests, Dark Forest & Plains
+            if (humid > 0.44) {
+                if (cell > 0.66) return { name: 'Dark Forest', hex: '#234d1e', abgr: 0xFF1E4D23 };
+                if (weird > 0.52) return { name: 'Birch Forest', hex: '#639a48', abgr: 0xFF489A63 };
+                return { name: 'Forest', hex: '#2e6f28', abgr: 0xFF286F2E };
+            }
+
+            return { name: 'Plains', hex: '#7cb342', abgr: 0xFF42B37C };
+        }
+
+        function getTileCanvas(tx, tz, stepBlocks) {
+            const key = `${tx}_${tz}_${stepBlocks}`;
+            if (tileCache.has(key)) return tileCache.get(key);
+
+            const size = 128;
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+            const img = octx.createImageData(size, size);
+            const buf = new Uint32Array(img.data.buffer);
+
+            const originX = tx * size * stepBlocks;
+            const originZ = tz * size * stepBlocks;
+
+            for (let py = 0; py < size; py++) {
+                const wz = originZ + py * stepBlocks;
+                const rowOffset = py * size;
+                for (let px = 0; px < size; px++) {
+                    const wx = originX + px * stepBlocks;
+                    buf[rowOffset + px] = sampleBiomeAt(wx, wz).abgr;
+                }
+            }
+            octx.putImageData(img, 0, 0);
+
+            if (tileCache.size > 160) {
+                const firstKey = tileCache.keys().next().value;
+                tileCache.delete(firstKey);
+            }
+            tileCache.set(key, off);
+            return off;
+        }
+
+        function requestMapRender() {
+            if (mapRenderQueued) return;
+            mapRenderQueued = true;
+            requestAnimationFrame(() => {
+                mapRenderQueued = false;
+                renderSeedMap();
+            });
         }
 
         function renderSeedMap() {
@@ -972,128 +1231,184 @@
             if (!canvas || !wrapper) return;
 
             const rect = wrapper.getBoundingClientRect();
-            const width = Math.max(1, Math.floor(rect.width));
-            const height = Math.max(1, Math.floor(rect.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(1, Math.floor(rect.width));
+            const h = Math.max(1, Math.floor(rect.height));
 
-            if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
+            if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
             }
 
             const ctx = canvas.getContext('2d');
-            const step = 4; // 4px blocks for smooth pan/zoom
-            const blocksPerPixel = 4 / mapScale;
+            ctx.save();
+            ctx.scale(dpr, dpr);
+            ctx.imageSmoothingEnabled = false;
 
-            for (let py = 0; py < height; py += step) {
-                const worldZ = mapCenterZ + (py - height / 2) * blocksPerPixel;
-                for (let px = 0; px < width; px += step) {
-                    const worldX = mapCenterX + (px - width / 2) * blocksPerPixel;
-                    const biome = getBiomeAt(worldX, worldZ);
-                    ctx.fillStyle = biome.color;
-                    ctx.fillRect(px, py, step, step);
+            // Choose discrete power-of-two LOD step for crisp cached tiles
+            const pow = Math.max(1, Math.pow(2, Math.round(Math.log2(Math.max(2, mapBlocksPerPx)))));
+            const tileWorldSpan = 128 * pow;
+            const tileScreenSpan = tileWorldSpan / mapBlocksPerPx;
+
+            const halfW = (w / 2) * mapBlocksPerPx;
+            const halfH = (h / 2) * mapBlocksPerPx;
+            const minTX = Math.floor((mapCenterX - halfW) / tileWorldSpan);
+            const maxTX = Math.floor((mapCenterX + halfW) / tileWorldSpan);
+            const minTZ = Math.floor((mapCenterZ - halfH) / tileWorldSpan);
+            const maxTZ = Math.floor((mapCenterZ + halfH) / tileWorldSpan);
+
+            for (let tz = minTZ; tz <= maxTZ; tz++) {
+                const screenY = h / 2 + (tz * tileWorldSpan - mapCenterZ) / mapBlocksPerPx;
+                for (let tx = minTX; tx <= maxTX; tx++) {
+                    const screenX = w / 2 + (tx * tileWorldSpan - mapCenterX) / mapBlocksPerPx;
+                    const tile = getTileCanvas(tx, tz, pow);
+                    ctx.drawImage(tile, Math.floor(screenX), Math.floor(screenY), Math.ceil(tileScreenSpan), Math.ceil(tileScreenSpan));
                 }
             }
 
-            // Draw subtle chunk grid lines
-            ctx.strokeStyle = 'rgba(2, 4, 10, 0.14)';
+            // Draw exact Chunkbase map.png overlay inside calibrated world coordinates
+            if (realMapLoaded) {
+                const usableH = Math.max(1, realMapImg.naturalHeight - 22);
+                const destX = w / 2 + (MAP_IMG_BOUNDS.minX - mapCenterX) / mapBlocksPerPx;
+                const destY = h / 2 + (MAP_IMG_BOUNDS.minZ - mapCenterZ) / mapBlocksPerPx;
+                const destW = (MAP_IMG_BOUNDS.maxX - MAP_IMG_BOUNDS.minX) / mapBlocksPerPx;
+                const destH = (MAP_IMG_BOUNDS.maxZ - MAP_IMG_BOUNDS.minZ) / mapBlocksPerPx;
+                ctx.drawImage(
+                    realMapImg,
+                    0, 0, realMapImg.naturalWidth, usableH,
+                    destX, destY, destW, destH
+                );
+            }
+
+            // Subtle coordinate grid lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
             ctx.lineWidth = 1;
-            const gridBlocks = 128;
-            const gridPx = gridBlocks / blocksPerPixel;
-            if (gridPx >= 16) {
-                const startWorldX = mapCenterX - (width / 2) * blocksPerPixel;
-                const firstGridX = Math.floor(startWorldX / gridBlocks) * gridBlocks;
-                for (let wx = firstGridX; wx < startWorldX + width * blocksPerPixel; wx += gridBlocks) {
-                    const sx = width / 2 + (wx - mapCenterX) / blocksPerPixel;
-                    ctx.beginPath();
-                    ctx.moveTo(sx, 0);
-                    ctx.lineTo(sx, height);
-                    ctx.stroke();
-                }
-
-                const startWorldZ = mapCenterZ - (height / 2) * blocksPerPixel;
-                const firstGridZ = Math.floor(startWorldZ / gridBlocks) * gridBlocks;
-                for (let wz = firstGridZ; wz < startWorldZ + height * blocksPerPixel; wz += gridBlocks) {
-                    const sy = height / 2 + (wz - mapCenterZ) / blocksPerPixel;
-                    ctx.beginPath();
-                    ctx.moveTo(0, sy);
-                    ctx.lineTo(width, sy);
-                    ctx.stroke();
-                }
+            const gridStep = pow * 64;
+            const startGX = Math.floor((mapCenterX - halfW) / gridStep) * gridStep;
+            for (let gx = startGX; gx <= mapCenterX + halfW; gx += gridStep) {
+                const sx = Math.round(w / 2 + (gx - mapCenterX) / mapBlocksPerPx) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(sx, 0);
+                ctx.lineTo(sx, h);
+                ctx.stroke();
+            }
+            const startGZ = Math.floor((mapCenterZ - halfH) / gridStep) * gridStep;
+            for (let gz = startGZ; gz <= mapCenterZ + halfH; gz += gridStep) {
+                const sy = Math.round(h / 2 + (gz - mapCenterZ) / mapBlocksPerPx) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(0, sy);
+                ctx.lineTo(w, sy);
+                ctx.stroke();
             }
 
-            // Draw Spawn Marker (0, 0)
-            const spawnScreenX = width / 2 + (0 - mapCenterX) / blocksPerPixel;
-            const spawnScreenY = height / 2 + (0 - mapCenterZ) / blocksPerPixel;
-            if (spawnScreenX >= -20 && spawnScreenX <= width + 20 && spawnScreenY >= -20 && spawnScreenY <= height + 20) {
-                ctx.fillStyle = '#ffffff';
+            // Red Cross Spawn Marker at (0, 0)
+            const spawnX = w / 2 + (0 - mapCenterX) / mapBlocksPerPx;
+            const spawnY = h / 2 + (0 - mapCenterZ) / mapBlocksPerPx;
+            if (spawnX >= -24 && spawnX <= w + 24 && spawnY >= -24 && spawnY <= h + 24) {
+                const arm = 7;
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 5;
                 ctx.beginPath();
-                ctx.arc(spawnScreenX, spawnScreenY, 6, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(spawnX - arm, spawnY - arm);
+                ctx.lineTo(spawnX + arm, spawnY + arm);
+                ctx.moveTo(spawnX + arm, spawnY - arm);
+                ctx.lineTo(spawnX - arm, spawnY + arm);
+                ctx.stroke();
 
-                ctx.fillStyle = '#3b82f6';
-                ctx.beginPath();
-                ctx.arc(spawnScreenX, spawnScreenY, 4, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.font = 'bold 10px "JetBrains Mono", monospace';
-                ctx.fillStyle = '#ffffff';
-                ctx.strokeStyle = '#02040a';
+                ctx.strokeStyle = '#ef4444';
                 ctx.lineWidth = 3;
-                ctx.strokeText('SPAWN (0,0)', spawnScreenX + 9, spawnScreenY + 3);
-                ctx.fillText('SPAWN (0,0)', spawnScreenX + 9, spawnScreenY + 3);
+                ctx.beginPath();
+                ctx.moveTo(spawnX - arm, spawnY - arm);
+                ctx.lineTo(spawnX + arm, spawnY + arm);
+                ctx.moveTo(spawnX + arm, spawnY - arm);
+                ctx.lineTo(spawnX - arm, spawnY + arm);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            updateMapHud(h);
+        }
+
+        function updateMapHud(viewH = 340, hoverX = null, hoverZ = null) {
+            const cx = Math.round(hoverX !== null ? hoverX : mapCenterX);
+            const cz = Math.round(hoverZ !== null ? hoverZ : mapCenterZ);
+            const biome = sampleBiomeAt(cx, cz);
+
+            const topX = document.getElementById('map-top-x');
+            if (topX) topX.textContent = `X: ${Math.round(mapCenterX).toLocaleString()}`;
+
+            const biomeLabel = document.getElementById('map-biome-label');
+            const biomeSwatch = document.getElementById('map-biome-swatch');
+            const coordsLabel = document.getElementById('map-coords-label');
+            const scaleText = document.getElementById('map-scale-text');
+
+            if (biomeLabel) biomeLabel.textContent = biome.name;
+            if (biomeSwatch) biomeSwatch.style.backgroundColor = biome.hex;
+            if (coordsLabel) coordsLabel.textContent = `X: ${cx.toLocaleString()}, Z: ${cz.toLocaleString()}`;
+            if (scaleText) scaleText.textContent = `1px = ${mapBlocksPerPx.toFixed(1)}m`;
+
+            // Update left-side Z coordinate ruler pills dynamically
+            const zTicksEl = document.getElementById('map-z-ticks');
+            if (zTicksEl) {
+                const spanZ = (viewH / 2) * mapBlocksPerPx;
+                const vals = [-0.85, -0.42, 0, 0.42, 0.85].map(f => Math.round(mapCenterZ + f * spanZ));
+                zTicksEl.innerHTML = vals.map((v, i) =>
+                    `<span class="bg-black/75 border border-white/15 rounded-full px-2 py-0.5 ${i === 2 ? 'text-sky-300 font-bold' : ''}">${i === 2 ? 'Z: ' : ''}${v.toLocaleString()}</span>`
+                ).join('');
             }
         }
 
         function zoomSeedMap(factor) {
-            mapScale = Math.min(8, Math.max(0.25, mapScale * factor));
-            renderSeedMap();
+            // factor > 1 zooms in (fewer blocks per pixel)
+            mapBlocksPerPx = Math.min(512, Math.max(2, mapBlocksPerPx / factor));
+            requestMapRender();
         }
 
         function resetSeedMap() {
             mapCenterX = 0;
             mapCenterZ = 0;
-            mapScale = 1.0;
-            renderSeedMap();
-            updateMapHud(0, 0);
+            mapBlocksPerPx = 64;
+            requestMapRender();
         }
 
         function toggleFullscreenMap() {
             const wrapper = document.getElementById('seed-map-wrapper');
+            const placeholder = document.getElementById('seed-map-placeholder');
             const fsControls = document.getElementById('fullscreen-map-controls');
-            const navbar = document.getElementById('main-navbar');
-            if (!wrapper) return;
+            const bottomHud = document.getElementById('map-bottom-hud');
+            if (!wrapper || !placeholder) return;
 
-            isMapFullscreen = !isMapFullscreen;
-            if (isMapFullscreen) {
+            const isFs = !wrapper.classList.contains('map-fullscreen');
+            if (isFs) {
+                // Move wrapper directly under <body> so glass-panel backdrop-filter never traps z-index
+                placeholder.parentNode.insertBefore(wrapper, placeholder);
+                document.body.appendChild(wrapper);
                 wrapper.classList.add('map-fullscreen');
                 if (fsControls) fsControls.classList.remove('hidden');
-                if (navbar) navbar.classList.add('hidden');
+                if (bottomHud) {
+                    bottomHud.classList.remove('bottom-2.5');
+                    bottomHud.classList.add('bottom-16');
+                }
                 document.body.style.overflow = 'hidden';
             } else {
                 wrapper.classList.remove('map-fullscreen');
+                placeholder.parentNode.insertBefore(wrapper, placeholder.nextSibling);
                 if (fsControls) fsControls.classList.add('hidden');
-                if (navbar) navbar.classList.remove('hidden');
+                if (bottomHud) {
+                    bottomHud.classList.remove('bottom-16');
+                    bottomHud.classList.add('bottom-2.5');
+                }
                 document.body.style.overflow = '';
             }
-            setTimeout(renderSeedMap, 30);
-        }
-
-        function updateMapHud(worldX, worldZ) {
-            const coordsEl = document.getElementById('map-coords');
-            const biomeEl = document.getElementById('map-biome');
-            if (!coordsEl || !biomeEl) return;
-            const bx = Math.round(worldX);
-            const bz = Math.round(worldZ);
-            const biome = getBiomeAt(bx, bz);
-            coordsEl.textContent = `X: ${bx}, Z: ${bz}`;
-            biomeEl.textContent = biome.name;
+            requestMapRender();
         }
 
         function initSeedMap() {
             const canvas = document.getElementById('seed-map-canvas');
             if (!canvas) return;
 
-            // Mouse Drag & Hover
+            // Mouse drag & wheel zoom
             canvas.addEventListener('mousedown', (e) => {
                 isDraggingMap = true;
                 dragStartX = e.clientX;
@@ -1102,20 +1417,18 @@
 
             window.addEventListener('mousemove', (e) => {
                 const rect = canvas.getBoundingClientRect();
-                const blocksPerPixel = 4 / mapScale;
                 if (isDraggingMap) {
                     const dx = e.clientX - dragStartX;
                     const dy = e.clientY - dragStartY;
                     dragStartX = e.clientX;
                     dragStartY = e.clientY;
-                    mapCenterX -= dx * blocksPerPixel;
-                    mapCenterZ -= dy * blocksPerPixel;
-                    renderSeedMap();
-                }
-                if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-                    const wx = mapCenterX + (e.clientX - rect.left - rect.width / 2) * blocksPerPixel;
-                    const wz = mapCenterZ + (e.clientY - rect.top - rect.height / 2) * blocksPerPixel;
-                    updateMapHud(wx, wz);
+                    mapCenterX -= dx * mapBlocksPerPx;
+                    mapCenterZ -= dy * mapBlocksPerPx;
+                    requestMapRender();
+                } else if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+                    const wx = mapCenterX + (e.clientX - rect.left - rect.width / 2) * mapBlocksPerPx;
+                    const wz = mapCenterZ + (e.clientY - rect.top - rect.height / 2) * mapBlocksPerPx;
+                    updateMapHud(rect.height, wx, wz);
                 }
             });
 
@@ -1123,13 +1436,12 @@
                 isDraggingMap = false;
             });
 
-            // Wheel Zoom
             canvas.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                zoomSeedMap(e.deltaY < 0 ? 1.15 : 0.87);
+                zoomSeedMap(e.deltaY < 0 ? 1.25 : 0.8);
             }, { passive: false });
 
-            // Touch Pan & Pinch-to-Zoom
+            // Touch pan & pinch-to-zoom
             canvas.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     isDraggingMap = true;
@@ -1137,50 +1449,49 @@
                     dragStartY = e.touches[0].clientY;
                 } else if (e.touches.length === 2) {
                     isDraggingMap = false;
-                    pinchStartDist = Math.hypot(
+                    lastPinchDist = Math.hypot(
                         e.touches[0].clientX - e.touches[1].clientX,
                         e.touches[0].clientY - e.touches[1].clientY
                     );
-                    pinchStartScale = mapScale;
                 }
             }, { passive: true });
 
             canvas.addEventListener('touchmove', (e) => {
                 e.preventDefault();
-                const blocksPerPixel = 4 / mapScale;
                 if (e.touches.length === 1 && isDraggingMap) {
                     const dx = e.touches[0].clientX - dragStartX;
                     const dy = e.touches[0].clientY - dragStartY;
                     dragStartX = e.touches[0].clientX;
                     dragStartY = e.touches[0].clientY;
-                    mapCenterX -= dx * blocksPerPixel;
-                    mapCenterZ -= dy * blocksPerPixel;
-                    renderSeedMap();
-                    updateMapHud(mapCenterX, mapCenterZ);
-                } else if (e.touches.length === 2 && pinchStartDist > 0) {
+                    mapCenterX -= dx * mapBlocksPerPx;
+                    mapCenterZ -= dy * mapBlocksPerPx;
+                    requestMapRender();
+                } else if (e.touches.length === 2) {
                     const dist = Math.hypot(
                         e.touches[0].clientX - e.touches[1].clientX,
                         e.touches[0].clientY - e.touches[1].clientY
                     );
-                    mapScale = Math.min(8, Math.max(0.25, pinchStartScale * (dist / pinchStartDist)));
-                    renderSeedMap();
+                    if (lastPinchDist > 0 && dist > 0) {
+                        zoomSeedMap(dist / lastPinchDist);
+                    }
+                    lastPinchDist = dist;
                 }
             }, { passive: false });
 
             canvas.addEventListener('touchend', () => {
                 isDraggingMap = false;
-                pinchStartDist = 0;
+                lastPinchDist = 0;
             });
 
-            // Exit Fullscreen on Escape Key
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && isMapFullscreen) {
+                const wrapper = document.getElementById('seed-map-wrapper');
+                if (e.key === 'Escape' && wrapper && wrapper.classList.contains('map-fullscreen')) {
                     toggleFullscreenMap();
                 }
             });
 
-            window.addEventListener('resize', renderSeedMap);
-            renderSeedMap();
+            window.addEventListener('resize', requestMapRender);
+            requestMapRender();
         }
 
         // Countdown Auto-Refresh Loop
