@@ -1,5 +1,5 @@
 // Space Cat SMP Service Worker for Offline Caching & Fast PWA Loads
-const CACHE_NAME = 'space-cat-smp-v7';
+const CACHE_NAME = 'space-cat-smp-v8';
 const STATIC_ASSETS = [
   './',
   './index.html',
