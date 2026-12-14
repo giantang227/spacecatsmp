@@ -60,7 +60,6 @@
       overflow-x: hidden;
     }
 
-    /* Subtle starfield dots */
     .starfield {
       background-image:
         radial-gradient(1px 1px at 24px 36px, rgba(255,255,255,0.45), transparent),
@@ -78,7 +77,6 @@
       box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.7);
     }
 
-    /* Fullscreen map container when moved to body */
     .map-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -115,7 +113,6 @@
   <header id="main-navbar" class="sticky top-0 z-40 border-b border-blue-900/40 bg-space-950/85 backdrop-blur-md">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <!-- Inline 8x8 Pixel Space Cat Icon -->
         <div class="w-10 h-10 rounded-xl bg-space-800 border border-blue-500/40 p-1 shadow-lg shadow-blue-950/50 flex-shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" class="w-full h-full rounded-lg" shape-rendering="crispEdges">
             <rect width="8" height="8" fill="#78797d"/>
@@ -147,13 +144,11 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Live Status Pill -->
         <div id="nav-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300">
           <span id="nav-status-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
           <span id="nav-status-text">PINGING...</span>
         </div>
 
-        <!-- Manual Refresh Button -->
         <button id="refresh-btn" onclick="fetchTelemetry(true)" title="Sync Server Telemetry" class="p-2.5 rounded-xl bg-space-800 hover:bg-blue-900/50 border border-blue-500/30 text-blue-300 transition active:scale-95">
           <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -228,7 +223,7 @@
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
             Live Server Telemetry
           </h3>
-          <p class="text-xs sm:text-sm text-slate-400">Multi-relay diagnostic probe via SRV DNS, mcstatus.io &amp; mcsrvstat.us</p>
+          <p class="text-xs sm:text-sm text-slate-400">Direct SRV DNS node &amp; multi-relay probe (mcstatus.io + mcsrvstat.us)</p>
         </div>
         <div class="px-3 py-1.5 rounded-xl bg-space-950/80 border border-blue-500/25 text-xs font-mono text-blue-300">
           Auto-refresh in <span id="refresh-countdown" class="font-bold text-white">30s</span>
@@ -237,14 +232,12 @@
 
       <!-- 4 Telemetry Metric Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Server State -->
         <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Server State</div>
           <div id="card-state-value" class="text-xl font-extrabold text-rose-400">OFFLINE</div>
           <div id="card-state-sub" class="text-xs text-slate-400 mt-1">Aternos instance sleeping</div>
         </div>
 
-        <!-- Players Online -->
         <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Players Online</div>
           <div class="text-xl font-extrabold text-white">
@@ -254,14 +247,12 @@
           <div id="card-players-sub" class="text-xs text-slate-400 mt-1">0% capacity utilized</div>
         </div>
 
-        <!-- Version -->
         <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Engine &amp; Version</div>
           <div id="card-version-value" class="text-xl font-extrabold text-cyan-300">Java 26.3</div>
           <div id="card-version-sub" class="text-xs text-slate-400 mt-1">Vanilla / Paper Compatible</div>
         </div>
 
-        <!-- Latency / SRV Node -->
         <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">SRV Node &amp; Ping</div>
           <div id="card-ping-value" class="text-xl font-extrabold text-blue-300">-- ms</div>
@@ -285,7 +276,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Coordinate Jump -->
           <form onsubmit="jumpToCoords(event)" class="flex items-center gap-1.5 bg-space-950/90 border border-blue-500/30 rounded-xl px-2.5 py-1.5">
             <input id="jump-x" type="number" placeholder="X" class="w-16 bg-transparent text-xs font-mono text-white focus:outline-none" />
             <span class="text-slate-600 text-xs">,</span>
@@ -293,7 +283,6 @@
             <button type="submit" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[11px] font-semibold text-white">Go</button>
           </form>
 
-          <!-- Fullscreen Toggle -->
           <button onclick="toggleFullscreenMap()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
             Fullscreen
           </button>
@@ -306,7 +295,6 @@
 
         <!-- Bottom HUD: Biome + Coords + Scale + Controls -->
         <div class="absolute bottom-3 inset-x-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pointer-events-none">
-          <!-- Biome & Scale Readout -->
           <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
             <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs font-mono text-white shadow-lg">
               <span id="hud-biome-swatch" class="w-3 h-3 rounded-sm bg-lime-600 inline-block border border-white/20"></span>
@@ -319,7 +307,6 @@
             </div>
           </div>
 
-          <!-- Compact Action Pill Bar -->
           <div class="flex items-center gap-1.5 self-start sm:self-end pointer-events-auto bg-slate-950/90 border border-blue-500/30 p-1.5 rounded-2xl shadow-xl">
             <button onclick="zoomSeedMap(1.35)" class="px-3 py-1.5 rounded-xl bg-space-800 hover:bg-blue-900/60 text-xs font-bold text-white transition" title="Zoom In">+</button>
             <button onclick="zoomSeedMap(1 / 1.35)" class="px-3 py-1.5 rounded-xl bg-space-800 hover:bg-blue-900/60 text-xs font-bold text-white transition" title="Zoom Out">−</button>
@@ -335,7 +322,7 @@
         <span><strong class="text-amber-300">Approximate Map Notice:</strong> Map coordinates and biome edges are calibrated from <span class="font-mono">map.png</span> and are close, but not 100% block-exact.</span>
       </div>
 
-      <!-- External Exact Seed Map Links (Chunkbase & WKD 3D) -->
+      <!-- External Exact Seed Map Links -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <a
           href="https://www.chunkbase.com/apps/seed-map#seed=3805710817224331563&platform=java_26_3"
@@ -394,17 +381,17 @@
 
   <script>
     // =========================================================================
-    // 1. LIVE SERVER TELEMETRY & MULTI-RELAY STATUS ENGINE
+    // 1. LIVE SERVER TELEMETRY & DIRECT SRV NODE PROBING
     // =========================================================================
     const SERVER_HOST = 'spacecatsmp.aternos.me';
     const REFRESH_INTERVAL_SEC = 30;
     let countdownSec = REFRESH_INTERVAL_SEC;
 
-    async function fetchWithTimeout(url, timeoutMs = 6500) {
+    async function fetchJsonSafe(url, timeoutMs = 7000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timer);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
@@ -414,13 +401,11 @@
       }
     }
 
-    // Distinguishes a real running Aternos instance from Aternos's sleeping proxy placeholder
     function evaluateRealAternosStatus(rawOnline, playersMax, versionStr, motdStr) {
       if (!rawOnline) return false;
       const vLower = (versionStr || '').toLowerCase().trim();
       const mLower = (motdStr || '').toLowerCase().trim();
 
-      // Aternos sleeping proxy explicitly sets max players to 0 and version to "§4● Offline"
       if (typeof playersMax === 'number' && playersMax <= 0) return false;
 
       if (
@@ -503,121 +488,109 @@
       }
     }
 
+    async function probeMcStatus(target) {
+      const t0 = performance.now();
+      const data = await fetchJsonSafe(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(target)}`);
+      const latency = Math.round(performance.now() - t0);
+      const rawOnline = Boolean(data && data.online);
+      const rawMax = data?.players?.max ?? 0;
+      const cleanMotd = data?.motd?.clean?.trim() || 'Space Cat SMP 26.3';
+      const ver = data?.version?.name_clean || data?.version?.name_raw || '';
+      const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+      return {
+        label: `mcstatus(${target})`,
+        online: realOnline,
+        playersOnline: data?.players?.online ?? 0,
+        playersMax: rawMax,
+        version: ver || 'Java 26.3',
+        motd: cleanMotd,
+        latency
+      };
+    }
+
+    async function probeMcSrvStat(target) {
+      const t0 = performance.now();
+      const data = await fetchJsonSafe(`https://api.mcsrvstat.us/3/${encodeURIComponent(target)}`);
+      const latency = Math.round(performance.now() - t0);
+      const rawOnline = Boolean(data && data.online);
+      const rawMax = data?.players?.max ?? 0;
+      const cleanMotd = Array.isArray(data?.motd?.clean)
+        ? data.motd.clean.join(' ').trim()
+        : 'Space Cat SMP 26.3';
+      const ver = data?.version || '';
+      const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+      return {
+        label: `mcsrvstat(${target})`,
+        online: realOnline,
+        playersOnline: data?.players?.online ?? 0,
+        playersMax: rawMax,
+        version: ver || 'Java 26.3',
+        motd: cleanMotd,
+        latency
+      };
+    }
+
     async function fetchTelemetry(manual = false) {
       const refreshIcon = document.getElementById('refresh-icon');
       const navText = document.getElementById('nav-status-text');
       if (refreshIcon) refreshIcon.classList.add('animate-spin');
       if (manual && navText) navText.textContent = 'PINGING...';
 
-      const cacheBust = Date.now();
-      let srvTarget = '_minecraft._tcp.spacecatsmp.aternos.me';
+      let srvDisplay = '_minecraft._tcp.spacecatsmp.aternos.me';
+      let directHostPort = null;
 
-      const dnsPromise = fetchWithTimeout(
-        `https://cloudflare-dns.com/dns-query?name=_minecraft._tcp.${SERVER_HOST}&type=SRV&_=${cacheBust}`,
-        4500
-      )
-        .then((dnsData) => {
-          if (dnsData && Array.isArray(dnsData.Answer) && dnsData.Answer.length > 0) {
-            const parts = dnsData.Answer[0].data.split(' ');
-            if (parts.length >= 4) {
-              srvTarget = `${parts[3].replace(/\.$/, '')}:${parts[2]}`;
+      // Step 1: Resolve live SRV host:port via Cloudflare & Google DoH (Aternos assigns dynamic host:port per boot)
+      try {
+        const dnsData = await fetchJsonSafe(
+          `https://cloudflare-dns.com/dns-query?name=_minecraft._tcp.${SERVER_HOST}&type=SRV`,
+          4500
+        );
+        if (dnsData && Array.isArray(dnsData.Answer) && dnsData.Answer.length > 0) {
+          const parts = dnsData.Answer[0].data.trim().split(/\s+/);
+          if (parts.length >= 4) {
+            const port = parts[2];
+            const host = parts[3].replace(/\.$/, '');
+            if (host && port && !host.includes('offline')) {
+              directHostPort = `${host}:${port}`;
+              srvDisplay = directHostPort;
             }
           }
-        })
-        .catch(() => {});
+        }
+      } catch (_) {}
 
-      const mcStatusPromise = (async () => {
-        const t0 = performance.now();
-        const data = await fetchWithTimeout(
-          `https://api.mcstatus.io/v2/status/java/${SERVER_HOST}?_=${cacheBust}`,
-          6500
-        );
-        const latency = Math.round(performance.now() - t0);
-        const rawOnline = Boolean(data && data.online);
-        const rawMax = data?.players?.max ?? 0;
-        const cleanMotd = data?.motd?.clean?.trim() || 'Space Cat SMP 26.3';
-        const ver = data?.version?.name_clean || data?.version?.name_raw || '';
-        const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
-        return {
-          source: 'mcstatus.io',
-          online: realOnline,
-          playersOnline: data?.players?.online ?? 0,
-          playersMax: rawMax,
-          version: ver || 'Java 26.3',
-          motd: cleanMotd,
-          latency
-        };
-      })();
-
-      const mcsrvPromise = (async () => {
-        const t0 = performance.now();
-        const data = await fetchWithTimeout(
-          `https://api.mcsrvstat.us/3/${SERVER_HOST}?_=${cacheBust}`,
-          6500
-        );
-        const latency = Math.round(performance.now() - t0);
-        const rawOnline = Boolean(data && data.online);
-        const rawMax = data?.players?.max ?? 0;
-        const cleanMotd = Array.isArray(data?.motd?.clean)
-          ? data.motd.clean.join(' ').trim()
-          : 'Space Cat SMP 26.3';
-        const ver = data?.version || '';
-        const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
-        return {
-          source: 'mcsrvstat.us',
-          online: realOnline,
-          playersOnline: data?.players?.online ?? 0,
-          playersMax: rawMax,
-          version: ver || 'Java 26.3',
-          motd: cleanMotd,
-          latency
-        };
-      })();
+      // Step 2: Probe both the main domain AND the direct SRV host:port across both relays
+      const probes = [
+        probeMcStatus(SERVER_HOST),
+        probeMcSrvStat(SERVER_HOST)
+      ];
+      if (directHostPort) {
+        probes.push(probeMcStatus(directHostPort));
+        probes.push(probeMcSrvStat(directHostPort));
+      }
 
       try {
-        const [_, mcRes, mcsrvRes] = await Promise.allSettled([
-          dnsPromise,
-          mcStatusPromise,
-          mcsrvPromise
-        ]);
+        const settled = await Promise.allSettled(probes);
+        const results = settled
+          .filter((r) => r.status === 'fulfilled')
+          .map((r) => r.value);
 
-        const r1 = mcRes.status === 'fulfilled' ? mcRes.value : null;
-        const r2 = mcsrvRes.status === 'fulfilled' ? mcsrvRes.value : null;
+        const onlineHit = results.find((r) => r.online);
+        const diagSummary = results.length > 0
+          ? results.map((r) => `${r.label}=${r.online ? 'ONLINE' : 'SLEEP'}(max:${r.playersMax},ver:"${r.version}")`).join(' | ')
+          : `Relays unreachable (${settled[0]?.reason?.message || 'network'})`;
 
-        // If either relay detects the active server (handles single-relay cache lag), treat as ONLINE
-        const bestOnline = r1?.online ? r1 : r2?.online ? r2 : null;
-        const fallbackRelay = r1 || r2;
-
-        if (bestOnline) {
-          const diagParts = [];
-          if (r1) diagParts.push(`mcstatus=${r1.online ? 'UP' : 'SLEEP'}(max:${r1.playersMax})`);
-          if (r2) diagParts.push(`mcsrvstat=${r2.online ? 'UP' : 'SLEEP'}(max:${r2.playersMax})`);
+        if (onlineHit) {
           applyTelemetryUI({
             online: true,
-            playersOnline: bestOnline.playersOnline,
-            playersMax: bestOnline.playersMax || 20,
-            version: bestOnline.version,
-            motd: bestOnline.motd,
-            pingMs: bestOnline.latency,
-            srvTarget,
-            diagnostic: `${diagParts.join(' • ')} • SRV=${srvTarget}`
+            playersOnline: onlineHit.playersOnline,
+            playersMax: onlineHit.playersMax || 20,
+            version: onlineHit.version,
+            motd: onlineHit.motd,
+            pingMs: onlineHit.latency,
+            srvTarget: srvDisplay,
+            diagnostic: diagSummary
           });
           if (manual) showToast('Server is ONLINE!');
-        } else if (fallbackRelay) {
-          const diagParts = [];
-          if (r1) diagParts.push(`mcstatus=SLEEP(ver:"${r1.version}",max:${r1.playersMax})`);
-          if (r2) diagParts.push(`mcsrvstat=SLEEP(ver:"${r2.version}",max:${r2.playersMax})`);
-          applyTelemetryUI({
-            online: false,
-            playersOnline: 0,
-            playersMax: 20,
-            version: 'Java 26.3',
-            motd: 'Space Cat SMP 26.3',
-            pingMs: null,
-            srvTarget,
-            diagnostic: `${diagParts.join(' • ')} • SRV=${srvTarget}`
-          });
-          if (manual) showToast('Synced: Server is currently offline');
         } else {
           applyTelemetryUI({
             online: false,
@@ -626,9 +599,10 @@
             version: 'Java 26.3',
             motd: 'Space Cat SMP 26.3',
             pingMs: null,
-            srvTarget,
-            diagnostic: `Both relays unreachable (${mcRes.reason?.message || 'blocked'})`
+            srvTarget: srvDisplay,
+            diagnostic: diagSummary
           });
+          if (manual) showToast('Synced: Server reports offline');
         }
       } finally {
         if (refreshIcon) refreshIcon.classList.remove('animate-spin');
@@ -729,7 +703,7 @@
         realMapLoaded = false;
         requestMapRender();
       };
-      img.src = './map.png?v=6';
+      img.src = './map.png?v=7';
     }
 
     function hash2D(ix, iz) {
