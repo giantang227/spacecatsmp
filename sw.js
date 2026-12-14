@@ -1,5 +1,5 @@
 // Space Cat SMP Service Worker for Offline Caching & Fast PWA Loads
-const CACHE_NAME = 'space-cat-smp-v6';
+const CACHE_NAME = 'space-cat-smp-v7';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,6 @@ const STATIC_ASSETS = [
   './map.png'
 ];
 
-// Install event: cache core application shell resiliently
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
@@ -18,7 +17,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activate event: clean up old caches immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -32,22 +30,27 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch event: network-first so newly pushed HTML and map.png appear right away
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Never cache live Minecraft server telemetry APIs or DNS probes
-  if (
-    url.hostname.includes('mcsrvstat.us') ||
-    url.hostname.includes('mcstatus.io') ||
-    url.hostname.includes('cloudflare-dns.com') ||
-    url.hostname.includes('dns.google')
-  ) {
-    event.respondWith(fetch(event.request, { cache: 'no-store' }));
+  // Let browser handle external telemetry & DNS APIs directly without SW interference
+  if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Network-first for HTML, manifest, and map.png so GitHub Pages updates sync immediately
+  // Network-first for local HTML, manifest, and map.png so GitHub Pages updates sync immediately
+  event.respondWith(
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.ok) {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});mediately
   event.respondWith(
     fetch(event.request, { cache: 'no-cache' })
       .then((networkResponse) => {
