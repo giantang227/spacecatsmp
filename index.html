@@ -78,12 +78,6 @@
       box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.7);
     }
 
-    .pixel-border {
-      box-shadow:
-        0 0 0 2px #0f172a,
-        0 0 0 4px rgba(59, 130, 246, 0.45);
-    }
-
     /* Fullscreen map container when moved to body */
     .map-fullscreen {
       position: fixed !important;
@@ -94,7 +88,7 @@
       z-index: 99999 !important;
       border-radius: 0 !important;
       margin: 0 !important;
-      background: #02040a !important;
+      background: #000000 !important;
     }
 
     #seed-map-canvas {
@@ -156,7 +150,7 @@
         <!-- Live Status Pill -->
         <div id="nav-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300">
           <span id="nav-status-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <span id="nav-status-text">CHECKING...</span>
+          <span id="nav-status-text">PINGING...</span>
         </div>
 
         <!-- Manual Refresh Button -->
@@ -222,7 +216,7 @@
           <span class="text-blue-400 font-bold">&gt;_</span>
           <span id="motd-display">Space Cat SMP 26.3</span>
         </div>
-        <span id="last-updated-label" class="text-[11px] font-mono text-slate-400">Syncing telemetry...</span>
+        <span id="last-updated-label" class="text-[11px] font-mono text-slate-400">Pinging telemetry...</span>
       </div>
     </section>
 
@@ -299,12 +293,6 @@
             <button type="submit" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[11px] font-semibold text-white">Go</button>
           </form>
 
-          <!-- Upload/Preview Local map.png Button -->
-          <label class="cursor-pointer px-3 py-2 rounded-xl bg-space-800 hover:bg-blue-900/50 border border-blue-500/30 text-xs font-semibold text-blue-200 transition">
-            Load PNG
-            <input type="file" accept="image/png,image/jpeg,image/webp" onchange="handleMapFileUpload(event)" class="hidden" />
-          </label>
-
           <!-- Fullscreen Toggle -->
           <button onclick="toggleFullscreenMap()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
             Fullscreen
@@ -327,7 +315,7 @@
               <span id="hud-coords" class="text-blue-300">X: 0, Z: 0</span>
             </div>
             <div id="hud-scale-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-[11px] font-mono text-slate-300 shadow-lg">
-              1px = 32.0m
+              1px = 26.0m
             </div>
           </div>
 
@@ -367,12 +355,194 @@
 
   <script>
     // =========================================================================
-    // 3. INTERACTIVE CHUNKBASE MAP VIEWER (map.png + BLACK BACKGROUND)
+    // 1. LIVE SERVER TELEMETRY & MULTI-RELAY STATUS ENGINE
+    // =========================================================================
+    const SERVER_HOST = 'spacecatsmp.aternos.me';
+    const REFRESH_INTERVAL_SEC = 30;
+    let countdownSec = REFRESH_INTERVAL_SEC;
+
+    async function fetchWithTimeout(url, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    // Aternos returns a placeholder server when sleeping (max players = 0 or "Offline" in MOTD/version)
+    function evaluateRealAternosStatus(rawOnline, playersMax, versionStr, motdStr) {
+      if (!rawOnline) return false;
+      const vLower = (versionStr || '').toLowerCase();
+      const mLower = (motdStr || '').toLowerCase();
+
+      if (playersMax === 0) return false;
+      if (
+        vLower.includes('offline') ||
+        vLower.includes('sleeping') ||
+        vLower.includes('preparing') ||
+        vLower.includes('starting') ||
+        vLower.includes('loading')
+      ) {
+        return false;
+      }
+      if (
+        mLower.includes('offline') ||
+        mLower.includes('server not found') ||
+        mLower.includes('this server is offline') ||
+        mLower.includes('starting') ||
+        mLower.includes('preparing')
+      ) {
+        return false;
+      }
+      return true;
+    }
+
+    function applyTelemetryUI({ online, playersOnline, playersMax, version, motd, pingMs, srvTarget, diagnostic }) {
+      const pill = document.getElementById('nav-status-pill');
+      const dot = document.getElementById('nav-status-dot');
+      const text = document.getElementById('nav-status-text');
+
+      const stateVal = document.getElementById('card-state-value');
+      const stateSub = document.getElementById('card-state-sub');
+      const pOnline = document.getElementById('card-players-online');
+      const pMax = document.getElementById('card-players-max');
+      const pSub = document.getElementById('card-players-sub');
+      const verVal = document.getElementById('card-version-value');
+      const pingVal = document.getElementById('card-ping-value');
+      const srvSub = document.getElementById('card-srv-sub');
+      const motdEl = document.getElementById('motd-display');
+      const updatedEl = document.getElementById('last-updated-label');
+      const diagEl = document.getElementById('relay-diagnostic-text');
+
+      if (online) {
+        if (pill) pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/75 border border-emerald-500/40 text-xs font-semibold tracking-wide text-emerald-300';
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 status-dot-pulse';
+        if (text) text.textContent = 'ONLINE';
+        if (stateVal) {
+          stateVal.textContent = 'ONLINE';
+          stateVal.className = 'text-xl font-extrabold text-emerald-400';
+        }
+        if (stateSub) stateSub.textContent = 'Accepting Java 26.3 connections';
+      } else {
+        if (pill) pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300';
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        if (text) text.textContent = 'OFFLINE / SLEEP';
+        if (stateVal) {
+          stateVal.textContent = 'OFFLINE';
+          stateVal.className = 'text-xl font-extrabold text-rose-400';
+        }
+        if (stateSub) stateSub.textContent = 'Aternos instance sleeping';
+      }
+
+      const max = online ? (playersMax || 20) : 20;
+      const cur = online ? (playersOnline || 0) : 0;
+      const pct = max > 0 ? Math.round((cur / max) * 100) : 0;
+
+      if (pOnline) pOnline.textContent = cur;
+      if (pMax) pMax.textContent = max;
+      if (pSub) pSub.textContent = `${pct}% capacity utilized`;
+      if (verVal) verVal.textContent = online && version ? version : 'Java 26.3';
+      if (pingVal) pingVal.textContent = online && pingMs ? `${pingMs} ms` : '-- ms';
+      if (srvSub && srvTarget) srvSub.textContent = srvTarget;
+      if (motdEl) motdEl.textContent = online && motd ? motd : 'Space Cat SMP 26.3';
+      if (diagEl && diagnostic) diagEl.textContent = diagnostic;
+
+      if (updatedEl) {
+        const now = new Date();
+        updatedEl.textContent = `Updated ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      }
+    }
+
+    async function fetchTelemetry(manual = false) {
+      const refreshIcon = document.getElementById('refresh-icon');
+      const navText = document.getElementById('nav-status-text');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      if (manual && navText) navText.textContent = 'PINGING...';
+
+      let srvTarget = '_minecraft._tcp.spacecatsmp.aternos.me';
+      try {
+        const dnsData = await fetchWithTimeout(`https://cloudflare-dns.com/dns-query?name=_minecraft._tcp.${SERVER_HOST}&type=SRV`, 4000);
+        if (dnsData && Array.isArray(dnsData.Answer) && dnsData.Answer.length > 0) {
+          const parts = dnsData.Answer[0].data.split(' ');
+          if (parts.length >= 4) {
+            srvTarget = `${parts[3].replace(/\.$/, '')}:${parts[2]}`;
+          }
+        }
+      } catch (_) {}
+
+      const startTime = performance.now();
+
+      try {
+        const mcStatus = await fetchWithTimeout(`https://api.mcstatus.io/v2/status/java/${SERVER_HOST}`, 6000);
+        const latency = Math.round(performance.now() - startTime);
+        const rawOnline = Boolean(mcStatus && mcStatus.online);
+        const rawMax = mcStatus?.players?.max ?? 0;
+        const cleanMotd = mcStatus?.motd?.clean?.trim() || 'Space Cat SMP 26.3';
+        const ver = mcStatus?.version?.name_clean || 'Java 26.3';
+        const isOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+
+        applyTelemetryUI({
+          online: isOnline,
+          playersOnline: mcStatus?.players?.online ?? 0,
+          playersMax: rawMax || 20,
+          version: ver,
+          motd: cleanMotd,
+          pingMs: isOnline ? latency : null,
+          srvTarget,
+          diagnostic: `mcstatus.io OK (${latency}ms) • SRV=${srvTarget} • online=${isOnline} (max=${rawMax})`
+        });
+        if (manual) showToast(isOnline ? 'Server is ONLINE!' : 'Synced: Server is currently offline');
+      } catch (err1) {
+        try {
+          const mcsrv = await fetchWithTimeout(`https://api.mcsrvstat.us/3/${SERVER_HOST}`, 6000);
+          const latency = Math.round(performance.now() - startTime);
+          const rawOnline = Boolean(mcsrv && mcsrv.online);
+          const rawMax = mcsrv?.players?.max ?? 0;
+          const cleanMotd = Array.isArray(mcsrv?.motd?.clean) ? mcsrv.motd.clean.join(' ').trim() : 'Space Cat SMP 26.3';
+          const ver = mcsrv?.version || 'Java 26.3';
+          const isOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+
+          applyTelemetryUI({
+            online: isOnline,
+            playersOnline: mcsrv?.players?.online ?? 0,
+            playersMax: rawMax || 20,
+            version: ver,
+            motd: cleanMotd,
+            pingMs: isOnline ? latency : null,
+            srvTarget,
+            diagnostic: `mcsrvstat.us fallback OK (${latency}ms) • SRV=${srvTarget} • online=${isOnline}`
+          });
+        } catch (err2) {
+          applyTelemetryUI({
+            online: false,
+            playersOnline: 0,
+            playersMax: 20,
+            version: 'Java 26.3',
+            motd: 'Space Cat SMP 26.3',
+            pingMs: null,
+            srvTarget,
+            diagnostic: `Relay unreachable in sandbox (${err2.message || 'network restricted'})`
+          });
+        }
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        countdownSec = REFRESH_INTERVAL_SEC;
+      }
+    }
+
+    // =========================================================================
+    // 2. INTERACTIVE CHUNKBASE MAP VIEWER (map.png + BLACK BACKGROUND)
     // =========================================================================
     const mapState = {
       centerX: 0,
       centerZ: 0,
-      blocksPerPixel: 26, // Zoomed in so map.png fills the viewport cleanly
+      blocksPerPixel: 26,
       isDragging: false,
       dragStartX: 0,
       dragStartY: 0,
@@ -382,7 +552,6 @@
       renderQueued: false
     };
 
-    // Calibration for uploaded Chunkbase map.png (-8,192 to +8,192 markers baked into image)
     let realMapImg = null;
     let realMapLoaded = false;
     let realMapPixelData = null;
@@ -422,10 +591,9 @@
       return best;
     }
 
-    function processLoadedMapImage(img, labelText) {
+    function processLoadedMapImage(img) {
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
-      // Exclude bottom Chunkbase white watermark bar (~6.5% height)
       const hasFooterBar = h > w * 1.08;
       const cropH = hasFooterBar ? Math.floor(h * 0.935) : h;
 
@@ -450,14 +618,13 @@
 
       realMapImg = img;
       realMapLoaded = true;
-
       requestMapRender();
     }
 
     function loadDefaultMapPng() {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.onload = () => processLoadedMapImage(img, 'Chunkbase • map.png');
+      img.onload = () => processLoadedMapImage(img);
       img.onerror = () => {
         realMapLoaded = false;
         requestMapRender();
@@ -465,22 +632,6 @@
       img.src = './map.png?v=6';
     }
 
-    function handleMapFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          processLoadedMapImage(img, `Loaded: ${file.name}`);
-          showToast('Custom Chunkbase map loaded!');
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // Fast procedural fallback generator for seed 3805710817224331563
     function hash2D(ix, iz) {
       let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + 1442695041;
       n = (n ^ (n >>> 13)) >>> 0;
@@ -504,7 +655,7 @@
 
     function sampleFallbackBiome(wx, wz) {
       const distSpawn = Math.hypot(wx, wz);
-      if (distSpawn < 520) return BIOME_PALETTE[4]; // Sparse Jungle at spawn
+      if (distSpawn < 520) return BIOME_PALETTE[4];
 
       const c = valueNoise(wx / 2400, wz / 2400) * 0.65 + valueNoise(wx / 700, wz / 700) * 0.35;
       const t = valueNoise((wx + 9100) / 2800, (wz - 4300) / 2800);
@@ -512,13 +663,13 @@
 
       if (c < 0.34) return t < 0.28 ? BIOME_PALETTE[2] : BIOME_PALETTE[0];
       if (c < 0.42) return BIOME_PALETTE[1];
-      if (t > 0.76 && h < 0.35) return BIOME_PALETTE[9]; // Badlands
-      if (t < 0.25 && c > 0.62) return BIOME_PALETTE[11]; // Jagged Peaks
-      if (t < 0.32) return BIOME_PALETTE[12]; // Snowy Taiga
-      if (h > 0.68 && t > 0.52) return BIOME_PALETTE[4]; // Sparse Jungle
-      if (h > 0.52) return BIOME_PALETTE[5]; // Forest
-      if (t > 0.62) return BIOME_PALETTE[8]; // Savanna
-      return BIOME_PALETTE[7]; // Plains
+      if (t > 0.76 && h < 0.35) return BIOME_PALETTE[9];
+      if (t < 0.25 && c > 0.62) return BIOME_PALETTE[11];
+      if (t < 0.32) return BIOME_PALETTE[12];
+      if (h > 0.68 && t > 0.52) return BIOME_PALETTE[4];
+      if (h > 0.52) return BIOME_PALETTE[5];
+      if (t > 0.62) return BIOME_PALETTE[8];
+      return BIOME_PALETTE[7];
     }
 
     function requestMapRender() {
@@ -551,7 +702,6 @@
       const effectiveBpp = mapState.blocksPerPixel / dpr;
 
       if (realMapLoaded && realMapImg) {
-        // Pure solid black (#000000) background outside map.png
         const span = realMapCrop.worldHalfSpan;
         const imgBlocksPerPxX = (span * 2) / realMapCrop.sw;
         const imgBlocksPerPxZ = (span * 2) / realMapCrop.sh;
@@ -581,7 +731,6 @@
         );
       }
 
-      // Draw subtle coordinate grid lines every 4,096 blocks
       const gridStepBlocks = effectiveBpp > 35 ? 4096 : effectiveBpp > 12 ? 2048 : 512;
       const leftWorld = mapState.centerX - (width / 2) * effectiveBpp;
       const rightWorld = mapState.centerX + (width / 2) * effectiveBpp;
@@ -690,7 +839,6 @@
       requestMapRender();
     }
 
-    // Move wrapper directly to document.body during fullscreen so navbar/footer never overlap
     let mapOriginalParent = null;
     let mapNextSibling = null;
 
@@ -794,7 +942,7 @@
     }
 
     // =========================================================================
-    // 4. UTILITIES (CLIPBOARD, TOAST, SERVICE WORKER)
+    // 3. UTILITIES (CLIPBOARD, TOAST, SERVICE WORKER)
     // =========================================================================
     function copyToClipboard(text, label) {
       const textarea = document.createElement('textarea');
