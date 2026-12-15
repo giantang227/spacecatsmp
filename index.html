@@ -223,10 +223,15 @@
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
             Live Server Telemetry
           </h3>
-          <p class="text-xs sm:text-sm text-slate-400">Direct SRV DNS node &amp; multi-relay probe (mcstatus.io + mcsrvstat.us)</p>
+          <p id="telemetry-subtitle" class="text-xs sm:text-sm text-slate-400">Direct SRV DNS node &amp; multi-relay probe (mcstatus.io + mcsrvstat.us)</p>
         </div>
-        <div class="px-3 py-1.5 rounded-xl bg-space-950/80 border border-blue-500/25 text-xs font-mono text-blue-300">
-          Auto-refresh in <span id="refresh-countdown" class="font-bold text-white">30s</span>
+        <div class="flex items-center gap-2">
+          <span id="telemetry-mode-badge" class="px-2.5 py-1 rounded-lg bg-blue-950/80 border border-blue-500/30 text-[11px] font-mono text-blue-300">
+            Relay Probe
+          </span>
+          <div class="px-3 py-1.5 rounded-xl bg-space-950/80 border border-blue-500/25 text-xs font-mono text-blue-300">
+            Auto-refresh in <span id="refresh-countdown" class="font-bold text-white">30s</span>
+          </div>
         </div>
       </div>
 
@@ -260,10 +265,10 @@
         </div>
       </div>
 
-      <!-- Raw Relay Diagnostic Box -->
+      <!-- Raw Relay / Webhook Diagnostic Box -->
       <div class="rounded-2xl bg-space-950/90 border border-blue-900/40 p-3.5 text-xs font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
-        <span class="text-blue-400 font-semibold">Relay Diagnostic:</span>
-        <span id="relay-diagnostic-text" class="text-slate-300 break-all">Initializing multi-relay probe...</span>
+        <span class="text-blue-400 font-semibold">Telemetry Source:</span>
+        <span id="relay-diagnostic-text" class="text-slate-300 break-all">Initializing telemetry...</span>
       </div>
     </section>
 
@@ -384,10 +389,12 @@
 
   <script>
     // =========================================================================
-    // 1. LIVE SERVER TELEMETRY & DIRECT SRV NODE PROBING
+    // 1. LIVE SERVER TELEMETRY (DIRECT WEBHOOK + SRV RELAY FALLBACK)
     // =========================================================================
     const SERVER_HOST = 'spacecatsmp.aternos.me';
-    const REFRESH_INTERVAL_SEC = 30;
+    // Paste your Cloudflare Worker URL from SERVER_WEBHOOK_SETUP.md below for 100% real-time webhook status!
+    const WEBHOOK_STATUS_URL = '';
+    const REFRESH_INTERVAL_SEC = WEBHOOK_STATUS_URL ? 10 : 30;
     let countdownSec = REFRESH_INTERVAL_SEC;
 
     async function fetchJsonSafe(url, timeoutMs = 7000) {
@@ -435,10 +442,12 @@
       return true;
     }
 
-    function applyTelemetryUI({ online, playersOnline, playersMax, version, motd, pingMs, srvTarget, diagnostic }) {
+    function applyTelemetryUI({ online, playersOnline, playersMax, version, motd, pingMs, srvTarget, diagnostic, isWebhook }) {
       const pill = document.getElementById('nav-status-pill');
       const dot = document.getElementById('nav-status-dot');
       const text = document.getElementById('nav-status-text');
+      const modeBadge = document.getElementById('telemetry-mode-badge');
+      const subTitle = document.getElementById('telemetry-subtitle');
 
       const stateVal = document.getElementById('card-state-value');
       const stateSub = document.getElementById('card-state-sub');
@@ -451,6 +460,16 @@
       const motdEl = document.getElementById('motd-display');
       const updatedEl = document.getElementById('last-updated-label');
       const diagEl = document.getElementById('relay-diagnostic-text');
+
+      if (modeBadge) {
+        modeBadge.textContent = isWebhook ? 'Direct Webhook (100% Live)' : 'Multi-Relay Probe';
+        modeBadge.className = isWebhook
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-[11px] font-mono text-emerald-300'
+          : 'px-2.5 py-1 rounded-lg bg-blue-950/80 border border-blue-500/30 text-[11px] font-mono text-blue-300';
+      }
+      if (subTitle && isWebhook) {
+        subTitle.textContent = 'Direct Minecraft server webhook feed (zero relay delay)';
+      }
 
       if (online) {
         if (pill) pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/75 border border-emerald-500/40 text-xs font-semibold tracking-wide text-emerald-300';
@@ -539,6 +558,35 @@
       if (refreshIcon) refreshIcon.classList.add('animate-spin');
       if (manual && navText) navText.textContent = 'PINGING...';
 
+      // 1. Primary: Direct Server Webhook Endpoint (if configured)
+      if (WEBHOOK_STATUS_URL) {
+        try {
+          const t0 = performance.now();
+          const wh = await fetchJsonSafe(WEBHOOK_STATUS_URL, 5000);
+          const latency = Math.round(performance.now() - t0);
+          const isOnline = Boolean(wh && wh.online && !wh.stale);
+
+          applyTelemetryUI({
+            online: isOnline,
+            playersOnline: wh?.playersOnline ?? 0,
+            playersMax: wh?.playersMax ?? 20,
+            version: wh?.version || 'Java 26.3',
+            motd: wh?.motd || 'Space Cat SMP 26.3',
+            pingMs: isOnline ? latency : null,
+            srvTarget: 'Direct Webhook Feed',
+            diagnostic: `Webhook event="${wh?.event || 'ok'}" • last push=${wh?.updatedAt || 'now'}`,
+            isWebhook: true
+          });
+          if (manual) showToast(isOnline ? 'Webhook: Server is ONLINE!' : 'Webhook: Server is offline');
+          if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+          countdownSec = REFRESH_INTERVAL_SEC;
+          return;
+        } catch (err) {
+          // Fall through to multi-relay probe if webhook endpoint is temporarily unreachable
+        }
+      }
+
+      // 2. Fallback: Direct SRV DNS node + Multi-Relay Probe
       let srvDisplay = '_minecraft._tcp.spacecatsmp.aternos.me';
       let directHostPort = null;
 
@@ -577,7 +625,7 @@
 
         const onlineHit = results.find((r) => r.online);
         const diagSummary = results.length > 0
-          ? results.map((r) => `${r.label}=${r.online ? 'ONLINE' : 'SLEEP'}(max:${r.playersMax},ver:"${r.version}")`).join(' | ')
+          ? results.map((r) => `${r.label}=${r.online ? 'ONLINE' : 'SLEEP'}(max:${r.playersMax})`).join(' | ')
           : `Relays unreachable (${settled[0]?.reason?.message || 'network'})`;
 
         if (onlineHit) {
@@ -589,7 +637,8 @@
             motd: onlineHit.motd,
             pingMs: onlineHit.latency,
             srvTarget: srvDisplay,
-            diagnostic: diagSummary
+            diagnostic: diagSummary,
+            isWebhook: false
           });
           if (manual) showToast('Server is ONLINE!');
         } else {
@@ -601,7 +650,8 @@
             motd: 'Space Cat SMP 26.3',
             pingMs: null,
             srvTarget: srvDisplay,
-            diagnostic: diagSummary
+            diagnostic: diagSummary,
+            isWebhook: false
           });
           if (manual) showToast('Synced: Server reports offline');
         }
@@ -631,9 +681,6 @@
     let realMapLoaded = false;
     let realMapPixelData = null;
 
-    // Exact normalized coordinates of the -8,192 and +8,192 pill centers inside map.png
-    // Top X pills: "-8,192" centered at u = 0.145, "8,192" centered at u = 0.862 -> span = 16,384 / (0.862 - 0.145) = 22,850 blocks across full width
-    // Left Z pills: "-8,192" centered at v = 0.202, "8,192" centered at v = 0.808 -> span = 16,384 / (0.808 - 0.202) = 27,036 blocks across cropped height
     let realMapCalibration = {
       sx: 0,
       sy: 0,
@@ -720,7 +767,7 @@
         realMapLoaded = false;
         requestMapRender();
       };
-      img.src = './map.png?v=8';
+      img.src = './map.png?v=9';
     }
 
     function hash2D(ix, iz) {

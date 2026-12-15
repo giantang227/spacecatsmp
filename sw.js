@@ -1,5 +1,5 @@
 // Space Cat SMP Service Worker for Offline Caching & Fast PWA Loads
-const CACHE_NAME = 'space-cat-smp-v8';
+const CACHE_NAME = 'space-cat-smp-v9';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -33,7 +33,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Let browser handle external telemetry & DNS APIs directly without SW interference
+  // Let browser handle external telemetry, webhook, & DNS APIs directly without SW interference
   if (url.origin !== self.location.origin) {
     return;
   }
@@ -50,8 +50,7 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(event.request))
   );
-});mediately
-  event.respondWith(
+});  event.respondWith(
     fetch(event.request, { cache: 'no-cache' })
       .then((networkResponse) => {
         if (networkResponse && networkResponse.ok) {
