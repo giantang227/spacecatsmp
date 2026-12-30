@@ -1,30 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="512" height="512" shape-rendering="crispEdges">
-  <!-- Base Grey Fur -->
-  <rect width="8" height="8" fill="#78797d"/>
-  <!-- Top Forehead Stripes -->
-  <rect x="0" y="0" width="1" height="1" fill="#3a393d"/>
-  <rect x="3" y="0" width="2" height="1" fill="#3a393d"/>
-  <rect x="7" y="0" width="1" height="1" fill="#3a393d"/>
-  <rect x="1" y="1" width="6" height="1" fill="#3a393d"/>
-  <!-- Side Cheek Stripes -->
-  <rect x="0" y="3" width="1" height="3" fill="#3a393d"/>
-  <rect x="7" y="3" width="1" height="3" fill="#3a393d"/>
-  <!-- Left Eye -->
-  <rect x="1" y="3" width="1" height="1" fill="#f7f7f7"/>
-  <rect x="1" y="4" width="1" height="1" fill="#77d655"/>
-  <rect x="2" y="3" width="1" height="2" fill="#101010"/>
-  <!-- Right Eye -->
-  <rect x="5" y="3" width="1" height="2" fill="#101010"/>
-  <rect x="6" y="3" width="1" height="1" fill="#f7f7f7"/>
-  <rect x="6" y="4" width="1" height="1" fill="#77d655"/>
-  <!-- White Muzzle Cheeks -->
-  <rect x="2" y="5" width="1" height="2" fill="#f7f7f7"/>
-  <rect x="5" y="5" width="1" height="2" fill="#f7f7f7"/>
-  <!-- Pink Nose -->
-  <rect x="3" y="5" width="2" height="1" fill="#f88692"/>
-  <!-- Dark Mouth & White Chin -->
-  <rect x="3" y="6" width="2" height="1" fill="#3a393d"/>
-  <rect x="2" y="7" width="1" height="1" fill="#3a393d"/>
-  <rect x="3" y="7" width="2" height="1" fill="#f7f7f7"/>
-  <rect x="5" y="7" width="1" height="1" fill="#3a393d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#4f46e5"/>
+  <path d="M56 68h80a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12H84l-28 24v-24a12 12 0 0 1-12-12V80a12 12 0 0 1 12-12z" fill="#ffffff"/>
+  <circle cx="76" cy="102" r="7" fill="#4f46e5"/>
+  <circle cx="96" cy="102" r="7" fill="#4f46e5"/>
+  <circle cx="116" cy="102" r="7" fill="#4f46e5"/>
 </svg>
