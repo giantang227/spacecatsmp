@@ -1,1253 +1,1182 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#09090b">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Live Chat">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="./icon.svg">
-    <link rel="apple-touch-icon" href="./icon.svg">
-    <title>Live Stream Chat</title>
-    <!-- Load Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                },
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#060c1a" />
+  <meta name="description" content="Space Cat SMP — Live Minecraft Java 26.3 Server Telemetry, Status Monitor & Interactive Seed Map (spacecatsmp.aternos.me)." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Space Cat SMP • Java 26.3 Server Portal</title>
+
+  <!-- Web App Manifest & Icons -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Google Fonts: Inter + Press Start 2P for authentic Minecraft pixel accents -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            pixel: ['"Press Start 2P"', 'monospace'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#02040a',
+              900: '#060c1a',
+              800: '#0d172e',
+              700: '#162547',
             },
-        };
-    </script>
-    <style>
-        html, body {
-            background-color: #09090b;
-            color: #f4f4f5;
-            font-family: 'Inter', sans-serif;
-            height: 100%;
-            overflow: hidden;
+            nebula: {
+              blue: '#2563eb',
+              cyan: '#06b6d4',
+              indigo: '#4f46e5',
+            }
+          }
         }
+      }
+    };
+  </script>
 
-        /* Custom dark scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #27272a;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f46;
-        }
+  <style>
+    body {
+      background-color: #02040a;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 28%, rgba(6, 182, 212, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(30, 58, 138, 0.18) 0%, transparent 50%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
 
-        /* Floating emoji reaction animation */
-        @keyframes floatUp {
-            0% {
-                transform: translateY(0) scale(0.8);
-                opacity: 0;
-            }
-            15% {
-                opacity: 1;
-                transform: translateY(-30px) scale(1.15);
-            }
-            80% {
-                opacity: 0.9;
-            }
-            100% {
-                transform: translateY(-280px) scale(1);
-                opacity: 0;
-            }
-        }
+    .starfield {
+      background-image:
+        radial-gradient(1px 1px at 24px 36px, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1px 1px at 96px 142px, rgba(147,197,253,0.4), transparent),
+        radial-gradient(1.5px 1.5px at 180px 72px, rgba(255,255,255,0.35), transparent),
+        radial-gradient(1px 1px at 240px 210px, rgba(56,189,248,0.45), transparent);
+      background-size: 280px 280px;
+    }
 
-        .floating-reaction {
-            position: absolute;
-            bottom: 12px;
-            font-size: 1.75rem;
-            pointer-events: none;
-            animation: floatUp 2.4s ease-out forwards;
-            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
-        }
+    .glass-panel {
+      background: rgba(13, 23, 46, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(59, 130, 246, 0.22);
+      box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.7);
+    }
 
-        /* Subtle slide-in for new messages */
-        @keyframes msgIn {
-            from {
-                opacity: 0;
-                transform: translateY(6px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+    .map-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      z-index: 99999 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      background: #000000 !important;
+    }
 
-        .msg-animate {
-            animation: msgIn 0.2s ease-out forwards;
-        }
-    </style>
+    #seed-map-canvas {
+      touch-action: none;
+      cursor: grab;
+      image-rendering: pixelated;
+    }
+    #seed-map-canvas:active {
+      cursor: grabbing;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.18); }
+    }
+    .status-dot-pulse {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+  </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 h-full flex flex-col">
+<body class="min-h-screen starfield antialiased selection:bg-blue-600 selection:text-white">
 
-    <!-- Main Full-Screen Chat Container -->
-    <div class="relative flex flex-col w-full h-full max-w-2xl mx-auto bg-zinc-950 sm:border-x sm:border-zinc-800/80 shadow-2xl">
+  <!-- Top Navigation Bar -->
+  <header id="main-navbar" class="sticky top-0 z-40 border-b border-blue-900/40 bg-space-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-space-800 border border-blue-500/40 p-1 shadow-lg shadow-blue-950/50 flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" class="w-full h-full rounded-lg" shape-rendering="crispEdges">
+            <rect width="8" height="8" fill="#78797d"/>
+            <rect x="0" y="0" width="1" height="1" fill="#3a393d"/>
+            <rect x="3" y="0" width="2" height="1" fill="#3a393d"/>
+            <rect x="7" y="0" width="1" height="1" fill="#3a393d"/>
+            <rect x="1" y="1" width="6" height="1" fill="#3a393d"/>
+            <rect x="0" y="3" width="1" height="3" fill="#3a393d"/>
+            <rect x="7" y="3" width="1" height="3" fill="#3a393d"/>
+            <rect x="1" y="3" width="1" height="1" fill="#f7f7f7"/>
+            <rect x="1" y="4" width="1" height="1" fill="#77d655"/>
+            <rect x="2" y="3" width="1" height="2" fill="#101010"/>
+            <rect x="5" y="3" width="1" height="2" fill="#101010"/>
+            <rect x="6" y="3" width="1" height="1" fill="#f7f7f7"/>
+            <rect x="6" y="4" width="1" height="1" fill="#77d655"/>
+            <rect x="2" y="5" width="1" height="2" fill="#f7f7f7"/>
+            <rect x="5" y="5" width="1" height="2" fill="#f7f7f7"/>
+            <rect x="3" y="5" width="2" height="1" fill="#f88692"/>
+            <rect x="3" y="6" width="2" height="1" fill="#3a393d"/>
+            <rect x="2" y="7" width="1" height="1" fill="#3a393d"/>
+            <rect x="3" y="7" width="2" height="1" fill="#f7f7f7"/>
+            <rect x="5" y="7" width="1" height="1" fill="#3a393d"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-pixel text-sm sm:text-base tracking-wider text-white">SPACE CAT SMP</h1>
+          <p class="text-xs text-blue-300/80 font-mono">Java 26.3 • Official Portal</p>
+        </div>
+      </div>
 
-        <!-- Header -->
-        <header class="flex items-center justify-between px-4 py-3 bg-zinc-900/90 backdrop-blur border-b border-zinc-800 shrink-0 z-10">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <!-- Back to Chats button (visible inside a chat) -->
-                <button id="backToChatsBtn" type="button" title="Back to Chats" class="hidden p-1.5 -ml-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition shrink-0">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                    </svg>
-                </button>
-                <!-- Message icon -->
-                <div class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                    </svg>
-                </div>
-                <h1 class="text-sm sm:text-base font-semibold tracking-tight text-zinc-100 truncate">Chats</h1>
-                <!-- Small status dot (no text) -->
-                <span id="connectionDot" title="Connecting..." class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="nav-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300">
+          <span id="nav-status-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span id="nav-status-text">PINGING...</span>
+        </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button id="newChatBtn" type="button" class="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 border border-zinc-700/80 transition">
-                    + New
-                </button>
-                <button id="authToggleBtn" type="button" class="px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white transition">
-                    Sign In
-                </button>
-                <button id="clearChatBtn" type="button" class="hidden px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 border border-zinc-700/80 transition">
-                    Clear
-                </button>
-            </div>
-        </header>
-
-        <!-- Floating Exit Streamer Mode button -->
-        <button id="exitStreamerModeBtn" type="button" class="hidden fixed top-3 right-3 z-50 px-3 py-1.5 text-xs font-semibold rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 backdrop-blur shadow-lg active:scale-95 transition">
-            Exit Streamer Mode
+        <button id="refresh-btn" onclick="fetchTelemetry(true)" title="Sync Server Telemetry" class="p-2.5 rounded-xl bg-space-800 hover:bg-blue-900/50 border border-blue-500/30 text-blue-300 transition active:scale-95">
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
         </button>
-
-        <!-- Chats Home Page (starting view) -->
-        <main id="chatsPage" class="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
-            <div class="flex items-center justify-between pb-1">
-                <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">All Chats</p>
-            </div>
-            <div id="chatsList" class="space-y-2"></div>
-        </main>
-
-        <!-- Chat Room View (hidden until a chat is opened) -->
-        <div id="chatRoomView" class="hidden flex-1 flex flex-col overflow-hidden">
-            <!-- Chat Messages Area -->
-            <div class="relative flex-1 overflow-hidden flex flex-col">
-                <div id="chatMessages" class="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
-                    <div class="text-center text-xs text-zinc-500 py-2">
-                        Welcome to the live chat! Be respectful and have fun.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bottom Controls: Name and Message Input -->
-            <footer class="bg-zinc-900/95 border-t border-zinc-800 px-3 sm:px-4 py-3 space-y-2.5 shrink-0 z-10">
-                <!-- Name Row (hidden when signed in) -->
-                <div id="nameRow" class="flex items-center gap-2">
-                    <label for="usernameInput" class="text-xs font-medium text-zinc-400 shrink-0">Name</label>
-                    <input
-                        id="usernameInput"
-                        type="text"
-                        maxlength="24"
-                        placeholder="Your name"
-                        class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-1.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                </div>
-
-                <!-- Message Input Row -->
-                <form id="chatForm" class="flex items-center gap-2">
-                    <button
-                        id="streamerModeBtn"
-                        type="button"
-                        title="Streamer Mode"
-                        class="p-2.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 active:scale-95 text-zinc-400 hover:text-zinc-100 border border-zinc-800 transition shrink-0"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                        </svg>
-                    </button>
-                    <input
-                        id="messageInput"
-                        type="text"
-                        autocomplete="off"
-                        maxlength="300"
-                        placeholder="Send a message..."
-                        class="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
-                    >
-                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-semibold transition shrink-0">
-                        Send
-                    </button>
-                </form>
-            </footer>
-        </div>
+      </div>
     </div>
+  </header>
 
-    <!-- New / Edit Chat Modal -->
-    <div id="newChatModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-                <h2 id="newChatModalTitle" class="text-base font-semibold text-zinc-100">Create New Chat</h2>
-                <button id="closeNewChatModalBtn" type="button" class="text-zinc-400 hover:text-zinc-100 p-1 rounded-lg hover:bg-zinc-800 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Hero Server Connection Card -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/30 text-[11px] font-semibold tracking-wider text-blue-300 uppercase mb-4">
+        <span>Survival Multiplayer • Java 26.3</span>
+      </div>
+
+      <h2 class="font-pixel text-2xl sm:text-3xl text-white leading-snug mb-3">
+        SPACE CAT SMP
+      </h2>
+      <p class="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed mb-6">
+        Welcome to the official server portal for <span class="text-blue-400 font-semibold">Space Cat SMP</span>. Monitor real-time server telemetry, inspect the Java 26.3 world seed map, check active player counts, and copy connection credentials in one tap.
+      </p>
+
+      <!-- IP & Seed Quick Copy Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Server Address -->
+        <div class="rounded-2xl bg-space-950/85 border border-blue-500/25 p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">
+              <span>Server Address (IP)</span>
+              <span class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 font-mono text-[10px]">Java 26.3</span>
             </div>
-            <form id="newChatForm" class="p-5 space-y-4">
-                <div class="space-y-1">
-                    <label for="newChatTitleInput" class="block text-xs font-medium text-zinc-400">Chat Title</label>
-                    <input id="newChatTitleInput" type="text" required maxlength="36" placeholder="e.g. Gaming Night, Chill Hangout" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500">
-                </div>
-                <div class="space-y-2">
-                    <label class="block text-xs font-medium text-zinc-400">Icon Type</label>
-                    <div class="grid grid-cols-2 gap-1 p-1 bg-zinc-950 rounded-xl border border-zinc-800">
-                        <button id="iconTypeLettersBtn" type="button" class="py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition">Letters</button>
-                        <button id="iconTypeImageBtn" type="button" class="py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition">Image</button>
-                    </div>
-                </div>
-                <div id="iconLettersGroup" class="grid grid-cols-2 gap-3">
-                    <div class="space-y-1">
-                        <label for="newChatIconInput" class="block text-xs font-medium text-zinc-400">Letters (1-2 chars)</label>
-                        <input id="newChatIconInput" type="text" maxlength="2" placeholder="e.g. G, ★, #" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500 text-center">
-                    </div>
-                    <div class="space-y-1">
-                        <label for="newChatColorInput" class="block text-xs font-medium text-zinc-400">Icon Color</label>
-                        <select id="newChatColorInput" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
-                            <option value="indigo">Indigo</option>
-                            <option value="emerald">Emerald</option>
-                            <option value="rose">Rose</option>
-                            <option value="amber">Amber</option>
-                            <option value="sky">Sky</option>
-                            <option value="purple">Purple</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="iconImageGroup" class="hidden space-y-2">
-                    <label class="block text-xs font-medium text-zinc-400">Icon Image</label>
-                    <div class="flex items-center gap-3">
-                        <div id="iconImagePreview" class="w-11 h-11 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0 text-xs text-zinc-500">
-                            No img
-                        </div>
-                        <label for="newChatIconFileInput" class="flex-1 cursor-pointer text-center py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/80 text-xs font-medium text-zinc-200 transition">
-                            Choose from Gallery
-                        </label>
-                        <input id="newChatIconFileInput" type="file" accept="image/*" class="hidden">
-                    </div>
-                    <input id="newChatIconUrlInput" type="url" placeholder="Or paste image URL (optional)" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500">
-                </div>
-                <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950 border border-zinc-800 cursor-pointer">
-                    <div class="min-w-0">
-                        <div class="text-xs font-semibold text-zinc-100">Intelligent AI Bot</div>
-                        <div class="text-[11px] text-zinc-400">Automatically replies to messages in this chat</div>
-                    </div>
-                    <input id="newChatBotToggle" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded shrink-0">
-                </label>
-                <button id="newChatSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-semibold transition">
-                    Create Chat
-                </button>
-            </form>
+            <p class="font-mono text-sm sm:text-base text-white truncate">spacecatsmp.aternos.me</p>
+          </div>
+          <button onclick="copyToClipboard('spacecatsmp.aternos.me', 'Server IP')" class="flex-shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-blue-600/25">
+            Copy
+          </button>
         </div>
-    </div>
 
-    <!-- Account Modal (Sign In / Create Account) -->
-    <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-        <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-                <h2 id="authModalTitle" class="text-base font-semibold text-zinc-100">Sign In</h2>
-                <button id="closeAuthModalBtn" type="button" class="text-zinc-400 hover:text-zinc-100 p-1 rounded-lg hover:bg-zinc-800 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
+        <!-- World Seed -->
+        <div class="rounded-2xl bg-space-950/85 border border-blue-500/25 p-4 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">
+              <span>Java World Seed</span>
+              <span class="px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 font-mono text-[10px]">64-Bit</span>
             </div>
-
-            <div class="p-5 space-y-4">
-                <!-- Mode Switcher -->
-                <div class="grid grid-cols-2 gap-1 p-1 bg-zinc-950 rounded-xl border border-zinc-800">
-                    <button id="tabSignIn" type="button" class="py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition">Sign In</button>
-                    <button id="tabSignUp" type="button" class="py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition">Create Account</button>
-                </div>
-
-                <!-- Error Banner -->
-                <div id="authError" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3 py-2"></div>
-
-                <form id="authForm" class="space-y-3">
-                    <div id="displayNameGroup" class="hidden space-y-1">
-                        <label for="authDisplayName" class="block text-xs font-medium text-zinc-400">Display Name</label>
-                        <input id="authDisplayName" type="text" maxlength="24" placeholder="Your chat name" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500">
-                    </div>
-
-                    <div class="space-y-1">
-                        <label for="authEmail" class="block text-xs font-medium text-zinc-400">Email</label>
-                        <input id="authEmail" type="email" required placeholder="you@example.com" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500">
-                    </div>
-
-                    <div class="space-y-1">
-                        <label for="authPassword" class="block text-xs font-medium text-zinc-400">Password</label>
-                        <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-indigo-500">
-                    </div>
-
-                    <button id="authSubmitBtn" type="submit" class="w-full py-2.5 mt-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-semibold transition">
-                        Sign In
-                    </button>
-                </form>
-            </div>
+            <p class="font-mono text-sm sm:text-base text-white truncate">3805710817224331563</p>
+          </div>
+          <button onclick="copyToClipboard('3805710817224331563', 'World Seed')" class="flex-shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-blue-600/25">
+            Copy
+          </button>
         </div>
+      </div>
+
+      <!-- Live MOTD Banner -->
+      <div class="mt-4 rounded-2xl bg-space-950/70 border border-blue-900/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-mono text-slate-300">
+          <span class="text-blue-400 font-bold">&gt;_</span>
+          <span id="motd-display">Space Cat SMP 26.3</span>
+        </div>
+        <span id="last-updated-label" class="text-[11px] font-mono text-slate-400">Pinging telemetry...</span>
+      </div>
+    </section>
+
+    <!-- Live Server Telemetry Grid -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-7 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+            Live Server Telemetry
+          </h3>
+          <p id="telemetry-subtitle" class="text-xs sm:text-sm text-slate-400">Direct SRV DNS node &amp; multi-relay probe (mcstatus.io + mcsrvstat.us)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="telemetry-mode-badge" class="px-2.5 py-1 rounded-lg bg-blue-950/80 border border-blue-500/30 text-[11px] font-mono text-blue-300">
+            Relay Probe
+          </span>
+          <div class="px-3 py-1.5 rounded-xl bg-space-950/80 border border-blue-500/25 text-xs font-mono text-blue-300">
+            Auto-refresh in <span id="refresh-countdown" class="font-bold text-white">30s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Telemetry Metric Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Server State</div>
+          <div id="card-state-value" class="text-xl font-extrabold text-rose-400">OFFLINE</div>
+          <div id="card-state-sub" class="text-xs text-slate-400 mt-1">Aternos instance sleeping</div>
+        </div>
+
+        <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Players Online</div>
+          <div class="text-xl font-extrabold text-white">
+            <span id="card-players-online">0</span>
+            <span class="text-sm font-normal text-slate-400">/ <span id="card-players-max">20</span></span>
+          </div>
+          <div id="card-players-sub" class="text-xs text-slate-400 mt-1">0% capacity utilized</div>
+        </div>
+
+        <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Engine &amp; Version</div>
+          <div id="card-version-value" class="text-xl font-extrabold text-cyan-300">Java 26.3</div>
+          <div id="card-version-sub" class="text-xs text-slate-400 mt-1">Vanilla / Paper Compatible</div>
+        </div>
+
+        <div class="rounded-2xl bg-space-950/80 border border-blue-900/40 p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">SRV Node &amp; Ping</div>
+          <div id="card-ping-value" class="text-xl font-extrabold text-blue-300">-- ms</div>
+          <div id="card-srv-sub" class="text-xs font-mono text-slate-400 truncate mt-1">_minecraft._tcp</div>
+        </div>
+      </div>
+
+      <!-- Raw Relay / Webhook Diagnostic Box -->
+      <div class="rounded-2xl bg-space-950/90 border border-blue-900/40 p-3.5 text-xs font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-blue-400 font-semibold">Telemetry Source:</span>
+        <span id="relay-diagnostic-text" class="text-slate-300 break-all">Initializing telemetry...</span>
+      </div>
+    </section>
+
+    <!-- Interactive Java 26.3 Biome Seed Map Section -->
+    <section class="glass-panel rounded-3xl p-5 sm:p-7 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-white">Java 26.3 Interactive World Map</h3>
+          <p class="text-xs sm:text-sm text-slate-400">Seed <span class="font-mono text-blue-300">3805710817224331563</span> • Drag to pan, pinch/scroll to zoom • Red <span class="text-rose-400 font-bold">✕</span> = Spawn (0, 0)</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <form onsubmit="jumpToCoords(event)" class="flex items-center gap-1.5 bg-space-950/90 border border-blue-500/30 rounded-xl px-2.5 py-1.5">
+            <input id="jump-x" type="number" placeholder="X" class="w-16 bg-transparent text-xs font-mono text-white focus:outline-none" />
+            <span class="text-slate-600 text-xs">,</span>
+            <input id="jump-z" type="number" placeholder="Z" class="w-16 bg-transparent text-xs font-mono text-white focus:outline-none" />
+            <button type="submit" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[11px] font-semibold text-white">Go</button>
+          </form>
+
+          <button onclick="toggleFullscreenMap()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-md shadow-blue-600/20 transition">
+            Fullscreen
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Map Viewport -->
+      <div id="seed-map-wrapper" class="relative w-full h-[420px] sm:h-[520px] rounded-2xl overflow-hidden border border-blue-500/30 bg-black select-none">
+        <canvas id="seed-map-canvas" class="w-full h-full block"></canvas>
+
+        <!-- Bottom HUD: Biome + Coords + Scale + Controls -->
+        <div class="absolute bottom-3 inset-x-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pointer-events-none">
+          <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs font-mono text-white shadow-lg">
+              <span class="inline-flex items-center justify-center w-3 h-3 rounded-full border border-cyan-400 relative flex-shrink-0" title="Center Crosshair Target">
+                <span class="w-1 h-1 rounded-full bg-cyan-300"></span>
+              </span>
+              <span id="hud-biome-swatch" class="w-3 h-3 rounded-sm bg-lime-600 inline-block border border-white/20"></span>
+              <span id="hud-biome-name">Sparse Jungle</span>
+              <span class="text-slate-500">|</span>
+              <span id="hud-coords" class="text-cyan-300 font-semibold">X: 0, Z: 0</span>
+            </div>
+            <div id="hud-scale-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-[11px] font-mono text-slate-300 shadow-lg">
+              1px = 30.0m
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 self-start sm:self-end pointer-events-auto bg-slate-950/90 border border-blue-500/30 p-1.5 rounded-2xl shadow-xl">
+            <button onclick="zoomSeedMap(1.35)" class="px-3 py-1.5 rounded-xl bg-space-800 hover:bg-blue-900/60 text-xs font-bold text-white transition" title="Zoom In">+</button>
+            <button onclick="zoomSeedMap(1 / 1.35)" class="px-3 py-1.5 rounded-xl bg-space-800 hover:bg-blue-900/60 text-xs font-bold text-white transition" title="Zoom Out">−</button>
+            <button onclick="resetSeedMap()" class="px-3 py-1.5 rounded-xl bg-space-800 hover:bg-blue-900/60 text-xs font-semibold text-rose-300 transition">✕ Spawn</button>
+            <button id="fullscreen-exit-btn" onclick="toggleFullscreenMap()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition">Exit</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coordinate Accuracy Disclaimer -->
+      <div class="rounded-2xl bg-amber-950/40 border border-amber-500/30 px-4 py-2.5 flex items-start sm:items-center gap-2.5 text-xs text-amber-200/90">
+        <span class="text-amber-400 font-bold text-sm leading-none mt-0.5 sm:mt-0">⚠</span>
+        <span><strong class="text-amber-300">Approximate Map Notice:</strong> Map coordinates and biome edges are calibrated to the <span class="font-mono">-8,192 / 8,192</span> markers inside <span class="font-mono">map.png</span> and are close, though not 100% block-exact.</span>
+      </div>
+
+      <!-- External Exact Seed Map Links -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <a
+          href="https://www.chunkbase.com/apps/seed-map#seed=3805710817224331563&platform=java_26_3"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-space-950/85 hover:bg-blue-950/70 border border-blue-500/30 hover:border-blue-400/60 text-xs sm:text-sm font-semibold text-blue-300 hover:text-white transition group"
+        >
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+            </svg>
+            <span>Chunkbase 2D Seed Map</span>
+          </span>
+          <svg class="w-4 h-4 text-slate-400 group-hover:text-blue-300 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+
+        <a
+          href="https://wkd.gg/minecraft/world-explorer/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-space-950/85 hover:bg-cyan-950/70 border border-cyan-500/30 hover:border-cyan-400/60 text-xs sm:text-sm font-semibold text-cyan-300 hover:text-white transition group"
+        >
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+              <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+            <span>WKD 3D World Explorer</span>
+          </span>
+          <svg class="w-4 h-4 text-slate-400 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-8 border-t border-blue-950/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+    <div class="flex items-center gap-2">
+      <span class="font-pixel text-[11px] text-white">SPACE CAT SMP</span>
+      <span>•</span>
+      <span class="font-mono text-blue-300">spacecatsmp.aternos.me</span>
     </div>
+    <div class="font-mono text-slate-500">
+      Java Edition 26.3 • Seed: 3805710817224331563
+    </div>
+  </footer>
 
-    <!-- Firebase SDK + App Logic -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signInWithEmailAndPassword,
-            createUserWithEmailAndPassword,
-            updateProfile,
-            signOut
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import {
-            getDatabase,
-            ref,
-            push,
-            update,
-            onChildAdded,
-            onChildChanged,
-            onChildRemoved,
-            off,
-            remove
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100000] flex flex-col gap-2 pointer-events-none"></div>
 
-        // Your Firebase configuration (chat-477a3)
-        const firebaseConfig = {
-            apiKey: "AIzaSyA-_etj2k4mIL3xh6W_8t2oBk8G53C8Qy0",
-            authDomain: "chat-477a3.firebaseapp.com",
-            databaseURL: "https://chat-477a3-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "chat-477a3",
-            storageBucket: "chat-477a3.firebasestorage.app",
-            messagingSenderId: "1007123319176",
-            appId: "1:1007123319176:web:722917cf207393aba0d23d",
-            measurementId: "G-58MLY0QMK6"
-        };
+  <script>
+    // =========================================================================
+    // 1. LIVE SERVER TELEMETRY (DIRECT WEBHOOK + SRV RELAY FALLBACK)
+    // =========================================================================
+    const SERVER_HOST = 'spacecatsmp.aternos.me';
+    // Paste your Cloudflare Worker URL from SERVER_WEBHOOK_SETUP.md below for 100% real-time webhook status!
+    const WEBHOOK_STATUS_URL = '';
+    const REFRESH_INTERVAL_SEC = WEBHOOK_STATUS_URL ? 10 : 30;
+    let countdownSec = REFRESH_INTERVAL_SEC;
 
-        // DOM references
-        const headerEl = document.querySelector('header');
-        const footerEl = document.querySelector('#chatRoomView footer');
-        const streamerModeBtn = document.getElementById('streamerModeBtn');
-        const exitStreamerModeBtn = document.getElementById('exitStreamerModeBtn');
-        const connectionDot = document.getElementById('connectionDot');
-        const chatTitleEl = document.querySelector('header h1');
-        const backToChatsBtn = document.getElementById('backToChatsBtn');
-        const chatsPage = document.getElementById('chatsPage');
-        const chatsList = document.getElementById('chatsList');
-        const chatRoomView = document.getElementById('chatRoomView');
-        const chatMessages = document.getElementById('chatMessages');
-        const chatForm = document.getElementById('chatForm');
-        const messageInput = document.getElementById('messageInput');
-        const nameRow = document.getElementById('nameRow');
-        const usernameInput = document.getElementById('usernameInput');
-        const clearChatBtn = document.getElementById('clearChatBtn');
+    async function fetchJsonSafe(url, timeoutMs = 7000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
 
-        // New / Edit Chat Modal DOM references
-        const newChatBtn = document.getElementById('newChatBtn');
-        const newChatModal = document.getElementById('newChatModal');
-        const newChatModalTitle = document.getElementById('newChatModalTitle');
-        const closeNewChatModalBtn = document.getElementById('closeNewChatModalBtn');
-        const newChatForm = document.getElementById('newChatForm');
-        const newChatTitleInput = document.getElementById('newChatTitleInput');
-        const newChatIconInput = document.getElementById('newChatIconInput');
-        const newChatIconUrlInput = document.getElementById('newChatIconUrlInput');
-        const newChatIconFileInput = document.getElementById('newChatIconFileInput');
-        const iconTypeLettersBtn = document.getElementById('iconTypeLettersBtn');
-        const iconTypeImageBtn = document.getElementById('iconTypeImageBtn');
-        const iconLettersGroup = document.getElementById('iconLettersGroup');
-        const iconImageGroup = document.getElementById('iconImageGroup');
-        const iconImagePreview = document.getElementById('iconImagePreview');
-        const newChatColorInput = document.getElementById('newChatColorInput');
-        const newChatBotToggle = document.getElementById('newChatBotToggle');
-        const newChatSubmitBtn = document.getElementById('newChatSubmitBtn');
+    function evaluateRealAternosStatus(rawOnline, playersMax, versionStr, motdStr) {
+      if (!rawOnline) return false;
+      const vLower = (versionStr || '').toLowerCase().trim();
+      const mLower = (motdStr || '').toLowerCase().trim();
 
-        // Auth Modal DOM references
-        const authToggleBtn = document.getElementById('authToggleBtn');
-        const authModal = document.getElementById('authModal');
-        const authModalTitle = document.getElementById('authModalTitle');
-        const closeAuthModalBtn = document.getElementById('closeAuthModalBtn');
-        const tabSignIn = document.getElementById('tabSignIn');
-        const tabSignUp = document.getElementById('tabSignUp');
-        const authForm = document.getElementById('authForm');
-        const authDisplayName = document.getElementById('authDisplayName');
-        const displayNameGroup = document.getElementById('displayNameGroup');
-        const authEmail = document.getElementById('authEmail');
-        const authPassword = document.getElementById('authPassword');
-        const authSubmitBtn = document.getElementById('authSubmitBtn');
-        const authError = document.getElementById('authError');
+      if (typeof playersMax === 'number' && playersMax <= 0) return false;
 
-        // App state
-        let db = null;
-        let auth = null;
-        let isOnline = false;
-        let authMode = 'signin';
-        let currentUser = null;
-        let currentRoomId = 'default';
-        let editingRoomId = null;
-        let selectedIconType = 'letters';
-        let selectedGalleryDataUrl = '';
-        let currentMessagesRef = null;
-        const roomsMap = new Map();
-        const renderedMessageIds = new Set();
-        const chatHistoryForBot = [];
+      if (
+        vLower.includes('offline') ||
+        vLower.includes('sleeping') ||
+        vLower.includes('preparing') ||
+        vLower.includes('starting') ||
+        vLower.includes('loading') ||
+        vLower.includes('maintenance')
+      ) {
+        return false;
+      }
 
-        // Color palette for chat icons and usernames
-        const COLOR_STYLES = {
-            indigo: { icon: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400', text: 'text-indigo-400' },
-            emerald: { icon: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400', text: 'text-emerald-400' },
-            rose: { icon: 'bg-rose-500/15 border-rose-500/30 text-rose-400', text: 'text-rose-400' },
-            amber: { icon: 'bg-amber-500/15 border-amber-500/30 text-amber-400', text: 'text-amber-400' },
-            sky: { icon: 'bg-sky-500/15 border-sky-500/30 text-sky-400', text: 'text-sky-400' },
-            purple: { icon: 'bg-purple-500/15 border-purple-500/30 text-purple-400', text: 'text-purple-400' }
-        };
-        const USER_NAME_COLORS = [
-            'text-indigo-400',
-            'text-emerald-400',
-            'text-rose-400',
-            'text-amber-400',
-            'text-sky-400',
-            'text-purple-400',
-            'text-pink-400',
-            'text-teal-400'
-        ];
+      if (
+        mLower.includes('server not found') ||
+        mLower.includes('this server is offline') ||
+        mLower.includes('server is offline') ||
+        mLower.includes('starting...') ||
+        mLower.includes('preparing...')
+      ) {
+        return false;
+      }
 
-        function getUsernameColor(name, isBot) {
-            if (isBot) return 'text-cyan-400';
-            const str = name || 'Viewer';
-            let hash = 0;
-            for (let i = 0; i < str.length; i++) {
-                hash = str.charCodeAt(i) + ((hash << 5) - hash);
-            }
-            return USER_NAME_COLORS[Math.abs(hash) % USER_NAME_COLORS.length];
+      return true;
+    }
+
+    function applyTelemetryUI({ online, playersOnline, playersMax, version, motd, pingMs, srvTarget, diagnostic, isWebhook }) {
+      const pill = document.getElementById('nav-status-pill');
+      const dot = document.getElementById('nav-status-dot');
+      const text = document.getElementById('nav-status-text');
+      const modeBadge = document.getElementById('telemetry-mode-badge');
+      const subTitle = document.getElementById('telemetry-subtitle');
+
+      const stateVal = document.getElementById('card-state-value');
+      const stateSub = document.getElementById('card-state-sub');
+      const pOnline = document.getElementById('card-players-online');
+      const pMax = document.getElementById('card-players-max');
+      const pSub = document.getElementById('card-players-sub');
+      const verVal = document.getElementById('card-version-value');
+      const pingVal = document.getElementById('card-ping-value');
+      const srvSub = document.getElementById('card-srv-sub');
+      const motdEl = document.getElementById('motd-display');
+      const updatedEl = document.getElementById('last-updated-label');
+      const diagEl = document.getElementById('relay-diagnostic-text');
+
+      if (modeBadge) {
+        modeBadge.textContent = isWebhook ? 'Direct Webhook (100% Live)' : 'Multi-Relay Probe';
+        modeBadge.className = isWebhook
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-[11px] font-mono text-emerald-300'
+          : 'px-2.5 py-1 rounded-lg bg-blue-950/80 border border-blue-500/30 text-[11px] font-mono text-blue-300';
+      }
+      if (subTitle && isWebhook) {
+        subTitle.textContent = 'Direct Minecraft server webhook feed (zero relay delay)';
+      }
+
+      if (online) {
+        if (pill) pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/75 border border-emerald-500/40 text-xs font-semibold tracking-wide text-emerald-300';
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 status-dot-pulse';
+        if (text) text.textContent = 'ONLINE';
+        if (stateVal) {
+          stateVal.textContent = 'ONLINE';
+          stateVal.className = 'text-xl font-extrabold text-emerald-400';
         }
-
-        function getMyOwnerId() {
-            return currentUser?.uid || localStorage.getItem('stream_chat_owner_id') || (() => {
-                const id = `guest_${Math.random().toString(36).slice(2, 10)}`;
-                localStorage.setItem('stream_chat_owner_id', id);
-                return id;
-            })();
+        if (stateSub) stateSub.textContent = 'Accepting Java 26.3 connections';
+      } else {
+        if (pill) pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-950/70 border border-rose-500/40 text-xs font-semibold tracking-wide text-rose-300';
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+        if (text) text.textContent = 'OFFLINE / SLEEP';
+        if (stateVal) {
+          stateVal.textContent = 'OFFLINE';
+          stateVal.className = 'text-xl font-extrabold text-rose-400';
         }
+        if (stateSub) stateSub.textContent = 'Aternos instance sleeping';
+      }
 
-        // Update connection status dot
-        function setStatus(state, title) {
-            connectionDot.title = title || state;
-            if (state === 'connected') {
-                connectionDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-            } else {
-                connectionDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
-            }
+      const max = online ? (playersMax || 20) : 20;
+      const cur = online ? (playersOnline || 0) : 0;
+      const pct = max > 0 ? Math.round((cur / max) * 100) : 0;
+
+      if (pOnline) pOnline.textContent = cur;
+      if (pMax) pMax.textContent = max;
+      if (pSub) pSub.textContent = `${pct}% capacity utilized`;
+      if (verVal) verVal.textContent = online && version ? version : 'Java 26.3';
+      if (pingVal) pingVal.textContent = online && pingMs ? `${pingMs} ms` : '-- ms';
+      if (srvSub && srvTarget) srvSub.textContent = srvTarget;
+      if (motdEl) motdEl.textContent = online && motd ? motd : 'Space Cat SMP 26.3';
+      if (diagEl && diagnostic) diagEl.textContent = diagnostic;
+
+      if (updatedEl) {
+        const now = new Date();
+        updatedEl.textContent = `Updated ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      }
+    }
+
+    async function probeMcStatus(target) {
+      const t0 = performance.now();
+      const data = await fetchJsonSafe(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(target)}`);
+      const latency = Math.round(performance.now() - t0);
+      const rawOnline = Boolean(data && data.online);
+      const rawMax = data?.players?.max ?? 0;
+      const cleanMotd = data?.motd?.clean?.trim() || 'Space Cat SMP 26.3';
+      const ver = data?.version?.name_clean || data?.version?.name_raw || '';
+      const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+      return {
+        label: `mcstatus(${target})`,
+        online: realOnline,
+        playersOnline: data?.players?.online ?? 0,
+        playersMax: rawMax,
+        version: ver || 'Java 26.3',
+        motd: cleanMotd,
+        latency
+      };
+    }
+
+    async function probeMcSrvStat(target) {
+      const t0 = performance.now();
+      const data = await fetchJsonSafe(`https://api.mcsrvstat.us/3/${encodeURIComponent(target)}`);
+      const latency = Math.round(performance.now() - t0);
+      const rawOnline = Boolean(data && data.online);
+      const rawMax = data?.players?.max ?? 0;
+      const cleanMotd = Array.isArray(data?.motd?.clean)
+        ? data.motd.clean.join(' ').trim()
+        : 'Space Cat SMP 26.3';
+      const ver = data?.version || '';
+      const realOnline = evaluateRealAternosStatus(rawOnline, rawMax, ver, cleanMotd);
+      return {
+        label: `mcsrvstat(${target})`,
+        online: realOnline,
+        playersOnline: data?.players?.online ?? 0,
+        playersMax: rawMax,
+        version: ver || 'Java 26.3',
+        motd: cleanMotd,
+        latency
+      };
+    }
+
+    async function fetchTelemetry(manual = false) {
+      const refreshIcon = document.getElementById('refresh-icon');
+      const navText = document.getElementById('nav-status-text');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      if (manual && navText) navText.textContent = 'PINGING...';
+
+      // 1. Primary: Direct Server Webhook Endpoint (if configured)
+      if (WEBHOOK_STATUS_URL) {
+        try {
+          const t0 = performance.now();
+          const wh = await fetchJsonSafe(WEBHOOK_STATUS_URL, 5000);
+          const latency = Math.round(performance.now() - t0);
+          const isOnline = Boolean(wh && wh.online && !wh.stale);
+
+          applyTelemetryUI({
+            online: isOnline,
+            playersOnline: wh?.playersOnline ?? 0,
+            playersMax: wh?.playersMax ?? 20,
+            version: wh?.version || 'Java 26.3',
+            motd: wh?.motd || 'Space Cat SMP 26.3',
+            pingMs: isOnline ? latency : null,
+            srvTarget: 'Direct Webhook Feed',
+            diagnostic: `Webhook event="${wh?.event || 'ok'}" • last push=${wh?.updatedAt || 'now'}`,
+            isWebhook: true
+          });
+          if (manual) showToast(isOnline ? 'Webhook: Server is ONLINE!' : 'Webhook: Server is offline');
+          if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+          countdownSec = REFRESH_INTERVAL_SEC;
+          return;
+        } catch (err) {
+          // Fall through to multi-relay probe if webhook endpoint is temporarily unreachable
         }
+      }
 
-        // Format timestamp to short HH:MM
-        function formatTime(ts) {
-            const d = new Date(ts || Date.now());
-            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      // 2. Fallback: Direct SRV DNS node + Multi-Relay Probe
+      let srvDisplay = '_minecraft._tcp.spacecatsmp.aternos.me';
+      let directHostPort = null;
+
+      try {
+        const dnsData = await fetchJsonSafe(
+          `https://cloudflare-dns.com/dns-query?name=_minecraft._tcp.${SERVER_HOST}&type=SRV`,
+          4500
+        );
+        if (dnsData && Array.isArray(dnsData.Answer) && dnsData.Answer.length > 0) {
+          const parts = dnsData.Answer[0].data.trim().split(/\s+/);
+          if (parts.length >= 4) {
+            const port = parts[2];
+            const host = parts[3].replace(/\.$/, '');
+            if (host && port && !host.includes('offline')) {
+              directHostPort = `${host}:${port}`;
+              srvDisplay = directHostPort;
+            }
+          }
         }
+      } catch (_) {}
 
-        // Append a message bubble to the chat
-        function appendMessage({ id, user, text, timestamp, isSystem = false, isBot = false }) {
-            if (id) {
-                if (renderedMessageIds.has(id)) return;
-                renderedMessageIds.add(id);
-            }
+      const probes = [
+        probeMcStatus(SERVER_HOST),
+        probeMcSrvStat(SERVER_HOST)
+      ];
+      if (directHostPort) {
+        probes.push(probeMcStatus(directHostPort));
+        probes.push(probeMcSrvStat(directHostPort));
+      }
 
-            const wrapper = document.createElement('div');
-            wrapper.className = 'msg-animate';
+      try {
+        const settled = await Promise.allSettled(probes);
+        const results = settled
+          .filter((r) => r.status === 'fulfilled')
+          .map((r) => r.value);
 
-            if (isSystem) {
-                wrapper.className += ' text-center text-xs text-zinc-500 py-1';
-                wrapper.textContent = text;
-            } else {
-                wrapper.className += isBot
-                    ? ' flex flex-col gap-0.5 bg-cyan-950/30 rounded-xl px-3 py-2'
-                    : ' flex flex-col gap-0.5 bg-zinc-900/70 rounded-xl px-3 py-2';
-                const header = document.createElement('div');
-                header.className = 'flex items-baseline justify-between gap-2';
+        const onlineHit = results.find((r) => r.online);
+        const diagSummary = results.length > 0
+          ? results.map((r) => `${r.label}=${r.online ? 'ONLINE' : 'SLEEP'}(max:${r.playersMax})`).join(' | ')
+          : `Relays unreachable (${settled[0]?.reason?.message || 'network'})`;
 
-                const nameWrap = document.createElement('div');
-                nameWrap.className = 'flex items-center gap-1.5 min-w-0';
-
-                const nameEl = document.createElement('span');
-                nameEl.className = `text-xs font-semibold truncate ${getUsernameColor(user, isBot)}`;
-                nameEl.textContent = user || 'Viewer';
-                nameWrap.appendChild(nameEl);
-
-                if (isBot) {
-                    const badge = document.createElement('span');
-                    badge.className = 'text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0';
-                    badge.textContent = 'AI BOT';
-                    nameWrap.appendChild(badge);
-                }
-
-                const timeEl = document.createElement('span');
-                timeEl.className = 'text-[10px] text-zinc-500 shrink-0';
-                timeEl.textContent = formatTime(timestamp);
-
-                const textEl = document.createElement('p');
-                textEl.className = 'text-sm text-zinc-100 break-words leading-snug';
-                textEl.textContent = text;
-
-                header.appendChild(nameWrap);
-                header.appendChild(timeEl);
-                wrapper.appendChild(header);
-                wrapper.appendChild(textEl);
-            }
-
-            chatMessages.appendChild(wrapper);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+        if (onlineHit) {
+          applyTelemetryUI({
+            online: true,
+            playersOnline: onlineHit.playersOnline,
+            playersMax: onlineHit.playersMax || 20,
+            version: onlineHit.version,
+            motd: onlineHit.motd,
+            pingMs: onlineHit.latency,
+            srvTarget: srvDisplay,
+            diagnostic: diagSummary,
+            isWebhook: false
+          });
+          if (manual) showToast('Server is ONLINE!');
+        } else {
+          applyTelemetryUI({
+            online: false,
+            playersOnline: 0,
+            playersMax: 20,
+            version: 'Java 26.3',
+            motd: 'Space Cat SMP 26.3',
+            pingMs: null,
+            srvTarget: srvDisplay,
+            diagnostic: diagSummary,
+            isWebhook: false
+          });
+          if (manual) showToast('Synced: Server reports offline');
         }
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        countdownSec = REFRESH_INTERVAL_SEC;
+      }
+    }
 
-        // Helper: get Firebase path for current room
-        function getRoomMessagesPath(roomId) {
-            return roomId === 'default' ? 'stream_messages' : `stream_rooms/${roomId}/messages`;
+    // =========================================================================
+    // 2. INTERACTIVE CHUNKBASE MAP VIEWER (CALIBRATED TO IN-IMAGE PILL MARKERS)
+    // =========================================================================
+    const mapState = {
+      centerX: 0,
+      centerZ: 0,
+      blocksPerPixel: 30,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragOriginCenterX: 0,
+      dragOriginCenterZ: 0,
+      pinchDist: 0,
+      renderQueued: false
+    };
+
+    let realMapImg = null;
+    let realMapLoaded = false;
+    let realMapPixelData = null;
+
+    let realMapCalibration = {
+      sx: 0,
+      sy: 0,
+      sw: 0,
+      sh: 0,
+      uZero: 0.5035,
+      vZero: 0.5050,
+      blocksPerCropWidth: 22850,
+      blocksPerCropHeight: 27036
+    };
+
+    const BIOME_PALETTE = [
+      { name: 'Deep Ocean', rgb: [0, 0, 112], hex: '#000070' },
+      { name: 'Ocean', rgb: [0, 0, 168], hex: '#0000a8' },
+      { name: 'Frozen Ocean', rgb: [112, 112, 214], hex: '#7070d6' },
+      { name: 'Warm Ocean', rgb: [0, 172, 172], hex: '#00acac' },
+      { name: 'Sparse Jungle', rgb: [100, 138, 32], hex: '#648a20' },
+      { name: 'Forest', rgb: [5, 102, 33], hex: '#056621' },
+      { name: 'Birch Forest', rgb: [48, 116, 68], hex: '#307444' },
+      { name: 'Plains', rgb: [141, 179, 96], hex: '#8db360' },
+      { name: 'Savanna', rgb: [189, 178, 95], hex: '#bdb25f' },
+      { name: 'Badlands', rgb: [217, 69, 21], hex: '#d94515' },
+      { name: 'Eroded Badlands', rgb: [255, 109, 61], hex: '#ff6d3d' },
+      { name: 'Jagged Peaks', rgb: [220, 224, 230], hex: '#dce0e6' },
+      { name: 'Snowy Taiga', rgb: [49, 85, 74], hex: '#31554a' },
+      { name: 'Swamp', rgb: [7, 249, 178], hex: '#07f9b2' },
+      { name: 'Mushroom Fields', rgb: [255, 0, 255], hex: '#ff00ff' }
+    ];
+
+    function classifyRgbToBiome(r, g, b) {
+      let best = BIOME_PALETTE[4];
+      let bestDist = Infinity;
+      for (const entry of BIOME_PALETTE) {
+        const dr = r - entry.rgb[0];
+        const dg = g - entry.rgb[1];
+        const db = b - entry.rgb[2];
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = entry;
         }
+      }
+      return best;
+    }
 
-        // Built-in smart conversational bot (no API key required)
-        function generateSmartReply(userName, userText) {
-            const raw = userText.trim();
-            const lower = raw.toLowerCase();
+    function processLoadedMapImage(img) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const hasFooterBar = h > w * 1.08;
+      const cropH = hasFooterBar ? Math.floor(h * 0.942) : h;
 
-            // Helper to pick a random item from an array
-            const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      realMapCalibration = {
+        sx: 0,
+        sy: 0,
+        sw: w,
+        sh: cropH,
+        uZero: 0.5035,
+        vZero: 0.5050,
+        blocksPerCropWidth: 22850,
+        blocksPerCropHeight: 27036
+      };
 
-            // 1. Simple math solver (e.g. "2 + 2", "what is 12 * 4?")
-            const mathMatch = lower.match(/(?:what(?:'s| is)\s+)?(-?\d+(?:\.\d+)?)\s*([+\-*/x])\s*(-?\d+(?:\.\d+)?)/i);
-            if (mathMatch) {
-                const a = parseFloat(mathMatch[1]);
-                const op = mathMatch[2].toLowerCase();
-                const b = parseFloat(mathMatch[3]);
-                let res;
-                if (op === '+') res = a + b;
-                else if (op === '-') res = a - b;
-                else if (op === '*' || op === 'x') res = a * b;
-                else if (op === '/') res = b === 0 ? 'undefined (can’t divide by zero!)' : a / b;
-                const formatted = typeof res === 'number' ? Number(res.toFixed(4)) : res;
-                return `That's ${formatted}, ${userName}!`;
-            }
+      try {
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = cropH;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, w, cropH, 0, 0, w, cropH);
+        realMapPixelData = octx.getImageData(0, 0, w, cropH);
+      } catch (_) {
+        realMapPixelData = null;
+      }
 
-            // 2. Greetings
-            if (/^(hi|hey|hello|yo|sup|hiya|good morning|good afternoon|good evening)\b/.test(lower)) {
-                return pick([
-                    `Hey ${userName}! How's your day going?`,
-                    `Hi ${userName}! Good to see you in the chat.`,
-                    `Yo ${userName}! What are we talking about today?`
-                ]);
-            }
+      realMapImg = img;
+      realMapLoaded = true;
+      requestMapRender();
+    }
 
-            // 3. How are you
-            if (/how are you|how's it going|how r u|you good/.test(lower)) {
-                return pick([
-                    `I'm doing great, thanks for asking ${userName}! How about you?`,
-                    `All systems running smoothly! What's up with you, ${userName}?`
-                ]);
-            }
+    function loadDefaultMapPng() {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => processLoadedMapImage(img);
+      img.onerror = () => {
+        realMapLoaded = false;
+        requestMapRender();
+      };
+      img.src = './map.png?v=9';
+    }
 
-            // 4. Time & Date
-            if (/\b(time|clock)\b/.test(lower) && /\?|what|tell/.test(lower)) {
-                return `It's currently ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} right now.`;
-            }
-            if (/\b(date|day today|what day)\b/.test(lower)) {
-                return `Today is ${new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
-            }
+    function hash2D(ix, iz) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + 1442695041;
+      n = (n ^ (n >>> 13)) >>> 0;
+      n = Math.imul(n, 1274126177) >>> 0;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+    }
 
-            // 5. Jokes
-            if (/\b(joke|funny|make me laugh)\b/.test(lower)) {
-                return pick([
-                    "Why don't programmers like nature? It has too many bugs.",
-                    "Why did the scarecrow win an award? Because he was outstanding in his field!",
-                    "I told my computer I needed a break, and now it won't stop sending me Kit-Kat ads.",
-                    "Parallel lines have so much in common… it's a shame they'll never meet."
-                ]);
-            }
+    function valueNoise(x, z) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uz = fz * fz * (3 - 2 * fz);
+      const a = hash2D(ix, iz);
+      const b = hash2D(ix + 1, iz);
+      const c = hash2D(ix, iz + 1);
+      const d = hash2D(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
 
-            // 6. Who are you / Bot identity
-            if (/who are you|what are you|your name|are you a bot|are you ai/.test(lower)) {
-                return `I'm the built-in AI Bot for this chat! I can chat, crack jokes, tell the time, and even solve quick math.`;
-            }
+    function sampleFallbackBiome(wx, wz) {
+      const distSpawn = Math.hypot(wx, wz);
+      if (distSpawn < 520) return BIOME_PALETTE[4];
 
-            // 7. Thanks / Appreciation
-            if (/\b(thanks|thank you|thx|ty)\b/.test(lower)) {
-                return pick([
-                    `Anytime, ${userName}!`,
-                    `You're welcome! Happy to help.`,
-                    `No problem at all!`
-                ]);
-            }
+      const c = valueNoise(wx / 2400, wz / 2400) * 0.65 + valueNoise(wx / 700, wz / 700) * 0.35;
+      const t = valueNoise((wx + 9100) / 2800, (wz - 4300) / 2800);
+      const h = valueNoise((wx - 5200) / 2200, (wz + 7700) / 2200);
 
-            // 8. Goodbyes
-            if (/\b(bye|goodbye|cya|see ya|gn|good night)\b/.test(lower)) {
-                return pick([
-                    `See you later, ${userName}!`,
-                    `Catch you next time!`,
-                    `Take care, ${userName}!`
-                ]);
-            }
+      if (c < 0.34) return t < 0.28 ? BIOME_PALETTE[2] : BIOME_PALETTE[0];
+      if (c < 0.42) return BIOME_PALETTE[1];
+      if (t > 0.76 && h < 0.35) return BIOME_PALETTE[9];
+      if (t < 0.25 && c > 0.62) return BIOME_PALETTE[11];
+      if (t < 0.32) return BIOME_PALETTE[12];
+      if (h > 0.68 && t > 0.52) return BIOME_PALETTE[4];
+      if (h > 0.52) return BIOME_PALETTE[5];
+      if (t > 0.62) return BIOME_PALETTE[8];
+      return BIOME_PALETTE[7];
+    }
 
-            // 9. Opinions / Favorites / Questions
-            if (lower.includes('?')) {
-                if (/favorite|favourite/.test(lower)) {
-                    return pick([
-                        `Ooh tough question, ${userName}! I'd probably pick chatting with everyone here.`,
-                        `Definitely something chill and fun. What's yours, ${userName}?`
-                    ]);
-                }
-                if (/should i|would you|do you think/.test(lower)) {
-                    return pick([
-                        `I'd say go for it if it feels right, ${userName}!`,
-                        `Sounds like a solid idea to me—what's the worst that could happen?`,
-                        `Maybe weigh the pros and cons for a second, then trust your gut!`
-                    ]);
-                }
-                return pick([
-                    `Good question, ${userName}! What do you think?`,
-                    `Hmm, that's an interesting one. I'd love to hear your take on it!`,
-                    `Honestly, it depends on how you look at it. Tell me more!`
-                ]);
-            }
+    function requestMapRender() {
+      if (mapState.renderQueued) return;
+      mapState.renderQueued = true;
+      requestAnimationFrame(() => {
+        mapState.renderQueued = false;
+        renderSeedMap();
+      });
+    }
 
-            // 10. Context-aware reactions to common topics
-            if (/\b(game|gaming|play|playing|minecraft|roblox|fortnite|valorant)\b/.test(lower)) {
-                return pick([
-                    `Nice! What are you playing right now, ${userName}?`,
-                    `Gaming sounds awesome—hope you're winning!`
-                ]);
-            }
-            if (/\b(music|song|listen|album|spotify)\b/.test(lower)) {
-                return pick([
-                    `What track are you listening to? Always love a good recommendation!`,
-                    `Good music makes everything better.`
-                ]);
-            }
-            if (/\b(food|hungry|eat|pizza|burger|dinner|lunch|breakfast)\b/.test(lower)) {
-                return pick([
-                    `Now you're making me hungry! What's on the menu?`,
-                    `Solid choice—enjoy it, ${userName}!`
-                ]);
-            }
-            if (/\b(bored|boring)\b/.test(lower)) {
-                return pick([
-                    `Ask me for a joke or throw a random math problem at me!`,
-                    `Want to brainstorm something fun, ${userName}?`
-                ]);
-            }
+    function renderSeedMap() {
+      const canvas = document.getElementById('seed-map-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.floor(rect.width * dpr));
+      const height = Math.max(1, Math.floor(rect.height * dpr));
 
-            // 11. Smart echo / conversational fallback
-            return pick([
-                `That's cool, ${userName}! Tell me more about that.`,
-                `I hear you! Sounds interesting.`,
-                `Gotcha—anything else going on today, ${userName}?`,
-                `Fair point! I like how you think.`,
-                `Totally agree with you on that, ${userName}!`
-            ]);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, width, height);
+
+      const effectiveBpp = mapState.blocksPerPixel / dpr;
+
+      if (realMapLoaded && realMapImg) {
+        const cal = realMapCalibration;
+        const drawW = cal.blocksPerCropWidth / effectiveBpp;
+        const drawH = cal.blocksPerCropHeight / effectiveBpp;
+
+        const spawnScreenX = width / 2 - mapState.centerX / effectiveBpp;
+        const spawnScreenZ = height / 2 - mapState.centerZ / effectiveBpp;
+
+        const drawX = spawnScreenX - cal.uZero * drawW;
+        const drawY = spawnScreenZ - cal.vZero * drawH;
+
+        ctx.drawImage(
+          realMapImg,
+          cal.sx,
+          cal.sy,
+          cal.sw,
+          cal.sh,
+          drawX,
+          drawY,
+          drawW,
+          drawH
+        );
+      }
+
+      const gridStepBlocks = effectiveBpp > 35 ? 4096 : effectiveBpp > 12 ? 2048 : 512;
+      const leftWorld = mapState.centerX - (width / 2) * effectiveBpp;
+      const rightWorld = mapState.centerX + (width / 2) * effectiveBpp;
+      const topWorld = mapState.centerZ - (height / 2) * effectiveBpp;
+      const bottomWorld = mapState.centerZ + (height / 2) * effectiveBpp;
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1 * dpr;
+
+      const firstGridX = Math.floor(leftWorld / gridStepBlocks) * gridStepBlocks;
+      for (let gx = firstGridX; gx <= rightWorld; gx += gridStepBlocks) {
+        const sx = width / 2 + (gx - mapState.centerX) / effectiveBpp;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, height);
+        ctx.stroke();
+      }
+
+      const firstGridZ = Math.floor(topWorld / gridStepBlocks) * gridStepBlocks;
+      for (let gz = firstGridZ; gz <= bottomWorld; gz += gridStepBlocks) {
+        const sz = height / 2 + (gz - mapState.centerZ) / effectiveBpp;
+        ctx.beginPath();
+        ctx.moveTo(0, sz);
+        ctx.lineTo(width, sz);
+        ctx.stroke();
+      }
+
+      // Draw Red Cross (✕) at World Spawn (0, 0)
+      const spawnX = width / 2 + (0 - mapState.centerX) / effectiveBpp;
+      const spawnZ = height / 2 + (0 - mapState.centerZ) / effectiveBpp;
+      const arm = 8 * dpr;
+
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 5 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(spawnX - arm, spawnZ - arm);
+      ctx.lineTo(spawnX + arm, spawnZ + arm);
+      ctx.moveTo(spawnX + arm, spawnZ - arm);
+      ctx.lineTo(spawnX - arm, spawnZ + arm);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.8 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(spawnX - arm, spawnZ - arm);
+      ctx.lineTo(spawnX + arm, spawnZ + arm);
+      ctx.moveTo(spawnX + arm, spawnZ - arm);
+      ctx.lineTo(spawnX - arm, spawnZ + arm);
+      ctx.stroke();
+
+      // Draw Compact Circular Crosshair at Center of Viewport
+      const cx = width / 2;
+      const cz = height / 2;
+      const ringRadius = 7.5 * dpr;
+      const innerGap = 3 * dpr;
+      const tickOut = 11.5 * dpr;
+
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+      ctx.lineWidth = 3 * dpr;
+      ctx.beginPath();
+      ctx.arc(cx, cz, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx - tickOut, cz);
+      ctx.lineTo(cx - innerGap, cz);
+      ctx.moveTo(cx + innerGap, cz);
+      ctx.lineTo(cx + tickOut, cz);
+      ctx.moveTo(cx, cz - tickOut);
+      ctx.lineTo(cx, cz - innerGap);
+      ctx.moveTo(cx, cz + innerGap);
+      ctx.lineTo(cx, cz + tickOut);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath();
+      ctx.arc(cx, cz, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.3 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx - tickOut, cz);
+      ctx.lineTo(cx - innerGap, cz);
+      ctx.moveTo(cx + innerGap, cz);
+      ctx.lineTo(cx + tickOut, cz);
+      ctx.moveTo(cx, cz - tickOut);
+      ctx.lineTo(cx, cz - innerGap);
+      ctx.moveTo(cx, cz + innerGap);
+      ctx.lineTo(cx, cz + tickOut);
+      ctx.stroke();
+
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(cx, cz, 2.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(cx, cz, 1.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+
+      updateMapHud(effectiveBpp * dpr);
+    }
+
+    function updateMapHud(blocksPerCssPixel) {
+      const cx = Math.round(mapState.centerX);
+      const cz = Math.round(mapState.centerZ);
+
+      const coordsEl = document.getElementById('hud-coords');
+      const scaleEl = document.getElementById('hud-scale-badge');
+      const biomeNameEl = document.getElementById('hud-biome-name');
+      const biomeSwatchEl = document.getElementById('hud-biome-swatch');
+
+      if (coordsEl) coordsEl.textContent = `X: ${cx.toLocaleString()}, Z: ${cz.toLocaleString()}`;
+      if (scaleEl) scaleEl.textContent = `1px = ${blocksPerCssPixel.toFixed(1)}m`;
+
+      let biome = sampleFallbackBiome(cx, cz);
+      if (realMapLoaded && realMapPixelData) {
+        const cal = realMapCalibration;
+        const u = cal.uZero + cx / cal.blocksPerCropWidth;
+        const v = cal.vZero + cz / cal.blocksPerCropHeight;
+        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+          const px = Math.min(realMapPixelData.width - 1, Math.max(0, Math.floor(u * realMapPixelData.width)));
+          const py = Math.min(realMapPixelData.height - 1, Math.max(0, Math.floor(v * realMapPixelData.height)));
+          const idx = (py * realMapPixelData.width + px) * 4;
+          const r = realMapPixelData.data[idx];
+          const g = realMapPixelData.data[idx + 1];
+          const b = realMapPixelData.data[idx + 2];
+          biome = classifyRgbToBiome(r, g, b);
         }
+      }
 
-        // Send a built-in AI Bot reply with a realistic typing delay
-        function askBotReply(roomId, userName, userText) {
-            // Show subtle thinking indicator
-            const thinkingEl = document.createElement('div');
-            thinkingEl.className = 'text-xs text-cyan-400/80 italic px-2 py-1 msg-animate';
-            thinkingEl.textContent = 'AI Bot is typing...';
-            chatMessages.appendChild(thinkingEl);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+      if (biomeNameEl) biomeNameEl.textContent = biome.name;
+      if (biomeSwatchEl) biomeSwatchEl.style.backgroundColor = biome.hex;
+    }
 
-            const delay = 600 + Math.floor(Math.random() * 600);
-            setTimeout(async () => {
-                thinkingEl.remove();
-                const reply = generateSmartReply(userName, userText);
-                const botMsg = { user: 'AI Bot', text: reply, timestamp: Date.now(), isBot: true };
+    function zoomSeedMap(factor) {
+      mapState.blocksPerPixel = Math.min(180, Math.max(2, mapState.blocksPerPixel / factor));
+      requestMapRender();
+    }
 
-                if (isOnline && db) {
-                    try {
-                        await push(ref(db, getRoomMessagesPath(roomId)), botMsg);
-                    } catch (err) {
-                        console.error('Bot save error:', err);
-                        appendMessage(botMsg);
-                    }
-                } else {
-                    appendMessage(botMsg);
-                }
-            }, delay);
+    function resetSeedMap() {
+      mapState.centerX = 0;
+      mapState.centerZ = 0;
+      mapState.blocksPerPixel = 30;
+      requestMapRender();
+      showToast('Centered on World Spawn (0, 0)');
+    }
+
+    function jumpToCoords(e) {
+      e.preventDefault();
+      const xVal = parseFloat(document.getElementById('jump-x').value);
+      const zVal = parseFloat(document.getElementById('jump-z').value);
+      if (!Number.isNaN(xVal)) mapState.centerX = xVal;
+      if (!Number.isNaN(zVal)) mapState.centerZ = zVal;
+      requestMapRender();
+    }
+
+    let mapOriginalParent = null;
+    let mapNextSibling = null;
+
+    function toggleFullscreenMap() {
+      const wrapper = document.getElementById('seed-map-wrapper');
+      const exitBtn = document.getElementById('fullscreen-exit-btn');
+      if (!wrapper) return;
+
+      const isFull = wrapper.classList.contains('map-fullscreen');
+      if (!isFull) {
+        mapOriginalParent = wrapper.parentNode;
+        mapNextSibling = wrapper.nextSibling;
+        document.body.appendChild(wrapper);
+        wrapper.classList.add('map-fullscreen');
+        if (exitBtn) exitBtn.classList.remove('hidden');
+      } else {
+        wrapper.classList.remove('map-fullscreen');
+        if (exitBtn) exitBtn.classList.add('hidden');
+        if (mapOriginalParent) {
+          mapOriginalParent.insertBefore(wrapper, mapNextSibling);
         }
+      }
+      requestMapRender();
+    }
 
-        // Render Chats home page list
-        function renderChatsList() {
-            chatsList.innerHTML = '';
-            const myOwnerId = getMyOwnerId();
-            const defaultRoom = { id: 'default', title: 'Stream Chat', icon: 'S', color: 'indigo', hasBot: false, ownerId: null };
-            const allRooms = [defaultRoom, ...Array.from(roomsMap.entries()).map(([id, data]) => ({ id, ...data }))];
+    function initMapInteractions() {
+      const canvas = document.getElementById('seed-map-canvas');
+      if (!canvas) return;
 
-            allRooms.forEach((room) => {
-                const { id, title, icon, iconUrl, color, hasBot, ownerId } = room;
-                const colorClass = (COLOR_STYLES[color] || COLOR_STYLES.indigo).icon;
-                const displayIcon = (icon && icon.trim()) || title.trim().charAt(0).toUpperCase() || '#';
-                const canEdit = id !== 'default';
+      canvas.addEventListener('mousedown', (e) => {
+        mapState.isDragging = true;
+        mapState.dragStartX = e.clientX;
+        mapState.dragStartY = e.clientY;
+        mapState.dragOriginCenterX = mapState.centerX;
+        mapState.dragOriginCenterZ = mapState.centerZ;
+      });
 
-                const row = document.createElement('div');
-                row.className = 'w-full flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-zinc-800/80 transition';
+      window.addEventListener('mousemove', (e) => {
+        if (!mapState.isDragging) return;
+        const dx = e.clientX - mapState.dragStartX;
+        const dy = e.clientY - mapState.dragStartY;
+        mapState.centerX = mapState.dragOriginCenterX - dx * mapState.blocksPerPixel;
+        mapState.centerZ = mapState.dragOriginCenterZ - dy * mapState.blocksPerPixel;
+        requestMapRender();
+      });
 
-                const openBtn = document.createElement('button');
-                openBtn.type = 'button';
-                openBtn.className = 'flex-1 flex items-center gap-3 min-w-0 p-1 text-left active:scale-[0.99] transition';
-                openBtn.innerHTML = `
-                    <div class="room-icon-box w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 font-semibold text-sm overflow-hidden ${colorClass}"></div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span class="chat-row-title text-sm font-semibold text-zinc-100 truncate"></span>
-                            ${hasBot ? '<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 shrink-0">AI</span>' : ''}
-                        </div>
-                        <div class="text-xs text-zinc-400">Tap to open chat</div>
-                    </div>
-                `;
-                const iconBox = openBtn.querySelector('.room-icon-box');
-                if (iconUrl && iconUrl.trim()) {
-                    const img = document.createElement('img');
-                    img.src = iconUrl.trim();
-                    img.alt = title;
-                    img.className = 'w-full h-full object-cover';
-                    img.onerror = () => {
-                        iconBox.textContent = displayIcon;
-                    };
-                    iconBox.appendChild(img);
-                } else {
-                    iconBox.textContent = displayIcon;
-                }
-                openBtn.querySelector('.chat-row-title').textContent = title;
-                openBtn.addEventListener('click', () => switchRoom(id, title));
-                row.appendChild(openBtn);
+      window.addEventListener('mouseup', () => {
+        mapState.isDragging = false;
+      });
 
-                // Edit icon/title/bot button for creator
-                if (canEdit) {
-                    const editBtn = document.createElement('button');
-                    editBtn.type = 'button';
-                    editBtn.title = 'Edit chat';
-                    editBtn.className = 'p-2 rounded-xl text-zinc-500 hover:text-indigo-400 hover:bg-indigo-500/10 active:scale-95 transition shrink-0';
-                    editBtn.innerHTML = `
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6-6 3 3-6 6H9v-3zM5 19h14"/>
-                        </svg>
-                    `;
-                    editBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        openEditChatModal(id, room);
-                    });
-                    row.appendChild(editBtn);
-                }
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+        zoomSeedMap(factor);
+      }, { passive: false });
 
-                // Allow deleting custom chats (keep default Stream Chat)
-                if (id !== 'default') {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.title = 'Delete chat';
-                    delBtn.className = 'p-2 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 active:scale-95 transition shrink-0';
-                    delBtn.innerHTML = `
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                        </svg>
-                    `;
-                    delBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        deleteChatRoom(id);
-                    });
-                    row.appendChild(delBtn);
-                }
-
-                chatsList.appendChild(row);
-            });
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          mapState.isDragging = true;
+          mapState.dragStartX = e.touches[0].clientX;
+          mapState.dragStartY = e.touches[0].clientY;
+          mapState.dragOriginCenterX = mapState.centerX;
+          mapState.dragOriginCenterZ = mapState.centerZ;
+        } else if (e.touches.length === 2) {
+          mapState.isDragging = false;
+          mapState.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
         }
+      }, { passive: true });
 
-        // Streamer mode toggle helpers
-        function setStreamerMode(enabled) {
-            if (enabled) {
-                headerEl.classList.add('hidden');
-                footerEl.classList.add('hidden');
-                exitStreamerModeBtn.classList.remove('hidden');
-            } else {
-                headerEl.classList.remove('hidden');
-                footerEl.classList.remove('hidden');
-                exitStreamerModeBtn.classList.add('hidden');
-            }
+      canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && mapState.isDragging) {
+          const dx = e.touches[0].clientX - mapState.dragStartX;
+          const dy = e.touches[0].clientY - mapState.dragStartY;
+          mapState.centerX = mapState.dragOriginCenterX - dx * mapState.blocksPerPixel;
+          mapState.centerZ = mapState.dragOriginCenterZ - dy * mapState.blocksPerPixel;
+          requestMapRender();
+        } else if (e.touches.length === 2) {
+          const newDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (mapState.pinchDist > 0 && newDist > 0) {
+            const ratio = newDist / mapState.pinchDist;
+            mapState.blocksPerPixel = Math.min(180, Math.max(2, mapState.blocksPerPixel / ratio));
+            mapState.pinchDist = newDist;
+            requestMapRender();
+          }
         }
+      }, { passive: false });
 
-        streamerModeBtn.addEventListener('click', () => setStreamerMode(true));
-        exitStreamerModeBtn.addEventListener('click', () => setStreamerMode(false));
+      canvas.addEventListener('touchend', () => {
+        mapState.isDragging = false;
+        mapState.pinchDist = 0;
+      });
 
-        // Navigate back to the Chats home page
-        function showChatsPage() {
-            setStreamerMode(false);
-            if (currentMessagesRef) {
-                off(currentMessagesRef);
-                currentMessagesRef = null;
-            }
-            chatRoomView.classList.add('hidden');
-            chatsPage.classList.remove('hidden');
-            backToChatsBtn.classList.add('hidden');
-            clearChatBtn.classList.add('hidden');
-            newChatBtn.classList.remove('hidden');
-            chatTitleEl.textContent = 'Chats';
-            renderChatsList();
+      window.addEventListener('resize', requestMapRender);
+    }
+
+    // =========================================================================
+    // 3. UTILITIES (CLIPBOARD, TOAST, SERVICE WORKER)
+    // =========================================================================
+    function copyToClipboard(text, label) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} copied to clipboard!`);
+      } catch (_) {
+        showToast(`Failed to copy ${label}`);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-blue-500/40 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition-opacity duration-300';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMapInteractions();
+      loadDefaultMapPng();
+      fetchTelemetry(false);
+
+      setInterval(() => {
+        countdownSec -= 1;
+        if (countdownSec <= 0) {
+          countdownSec = REFRESH_INTERVAL_SEC;
+          fetchTelemetry(false);
         }
+        const el = document.getElementById('refresh-countdown');
+        if (el) el.textContent = `${countdownSec}s`;
+      }, 1000);
 
-        // Open a specific chat room and listen for messages
-        function switchRoom(roomId, title) {
-            setStreamerMode(false);
-            currentRoomId = roomId;
-            chatTitleEl.textContent = title || 'Stream Chat';
-            chatsPage.classList.add('hidden');
-            chatRoomView.classList.remove('hidden');
-            backToChatsBtn.classList.remove('hidden');
-            clearChatBtn.classList.remove('hidden');
-            newChatBtn.classList.add('hidden');
-
-            if (currentMessagesRef) {
-                off(currentMessagesRef);
-                currentMessagesRef = null;
-            }
-
-            chatMessages.innerHTML = '';
-            renderedMessageIds.clear();
-            chatHistoryForBot.length = 0;
-
-            const roomMeta = roomsMap.get(roomId);
-            appendMessage({
-                isSystem: true,
-                text: roomMeta?.hasBot
-                    ? 'AI Bot is active in this chat and will reply to your messages.'
-                    : 'Welcome to the live chat! Be respectful and have fun.'
-            });
-
-            if (isOnline && db) {
-                currentMessagesRef = ref(db, getRoomMessagesPath(roomId));
-                onChildAdded(currentMessagesRef, (snapshot) => {
-                    const data = snapshot.val();
-                    if (!data) return;
-                    appendMessage({
-                        id: snapshot.key,
-                        user: data.user,
-                        text: data.text,
-                        timestamp: data.timestamp,
-                        isBot: !!data.isBot
-                    });
-                });
-            }
-        }
-
-        backToChatsBtn.addEventListener('click', showChatsPage);
-
-        // Delete a custom chat room and its saved messages/reactions
-        async function deleteChatRoom(roomId) {
-            if (isOnline && db) {
-                try {
-                    await remove(ref(db, `chat_rooms/${roomId}`));
-                    await remove(ref(db, `stream_rooms/${roomId}`));
-                } catch (err) {
-                    console.error('Delete chat error:', err);
-                    return;
-                }
-            }
-            roomsMap.delete(roomId);
-            if (currentRoomId === roomId) {
-                showChatsPage();
-            } else {
-                renderChatsList();
-            }
-        }
-
-        // Initialize Firebase Realtime Database & Auth
-        function initRealtimeChat() {
-            try {
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getDatabase(app);
-
-                // Sync auth state (hide Name row when signed in)
-                onAuthStateChanged(auth, (user) => {
-                    currentUser = user;
-                    if (user) {
-                        authToggleBtn.textContent = 'Sign Out';
-                        nameRow.classList.add('hidden');
-                        usernameInput.value = user.displayName || user.email?.split('@')[0] || 'Viewer';
-                    } else {
-                        authToggleBtn.textContent = 'Sign In';
-                        nameRow.classList.remove('hidden');
-                    }
-                });
-
-                isOnline = true;
-                setStatus('connected', 'Connected to Firebase Realtime Database');
-                renderChatsList();
-
-                // Listen for custom chat rooms
-                const roomsRef = ref(db, 'chat_rooms');
-                onChildAdded(roomsRef, (snapshot) => {
-                    const data = snapshot.val();
-                    if (!data || !data.title) return;
-                    roomsMap.set(snapshot.key, {
-                        title: data.title,
-                        icon: data.icon || '',
-                        iconUrl: data.iconUrl || '',
-                        color: data.color || 'indigo',
-                        hasBot: !!data.hasBot,
-                        ownerId: data.ownerId || null
-                    });
-                    renderChatsList();
-                });
-                onChildChanged(roomsRef, (snapshot) => {
-                    const data = snapshot.val();
-                    if (!data || !data.title) return;
-                    roomsMap.set(snapshot.key, {
-                        title: data.title,
-                        icon: data.icon || '',
-                        iconUrl: data.iconUrl || '',
-                        color: data.color || 'indigo',
-                        hasBot: !!data.hasBot,
-                        ownerId: data.ownerId || null
-                    });
-                    renderChatsList();
-                });
-                onChildRemoved(roomsRef, (snapshot) => {
-                    roomsMap.delete(snapshot.key);
-                    renderChatsList();
-                });
-            } catch (err) {
-                console.error('Firebase init error:', err);
-                isOnline = false;
-                setStatus('offline', err.message);
-                appendMessage({
-                    isSystem: true,
-                    text: `Running in local offline mode (${err.code || err.message}).`
-                });
-            }
-        }
-
-        // Open Edit Chat Modal
-        function setIconType(type) {
-            selectedIconType = type;
-            if (type === 'image') {
-                iconLettersGroup.classList.add('hidden');
-                iconImageGroup.classList.remove('hidden');
-                iconTypeImageBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition';
-                iconTypeLettersBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition';
-            } else {
-                iconImageGroup.classList.add('hidden');
-                iconLettersGroup.classList.remove('hidden');
-                iconTypeLettersBtn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition';
-                iconTypeImageBtn.className = 'py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition';
-            }
-        }
-
-        function updateIconPreview(src) {
-            iconImagePreview.innerHTML = '';
-            if (src) {
-                const img = document.createElement('img');
-                img.src = src;
-                img.alt = 'Preview';
-                img.className = 'w-full h-full object-cover';
-                iconImagePreview.appendChild(img);
-            } else {
-                iconImagePreview.textContent = 'No img';
-            }
-        }
-
-        iconTypeLettersBtn.addEventListener('click', () => setIconType('letters'));
-        iconTypeImageBtn.addEventListener('click', () => setIconType('image'));
-
-        newChatIconFileInput.addEventListener('change', (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                const img = new Image();
-                img.onload = () => {
-                    const size = 96;
-                    const canvas = document.createElement('canvas');
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    const scale = Math.max(size / img.width, size / img.height);
-                    const w = img.width * scale;
-                    const h = img.height * scale;
-                    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-                    selectedGalleryDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-                    newChatIconUrlInput.value = '';
-                    updateIconPreview(selectedGalleryDataUrl);
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
-        });
-
-        newChatIconUrlInput.addEventListener('input', () => {
-            if (newChatIconUrlInput.value.trim()) {
-                selectedGalleryDataUrl = '';
-                updateIconPreview(newChatIconUrlInput.value.trim());
-            } else {
-                updateIconPreview('');
-            }
-        });
-
-        function openEditChatModal(roomId, room) {
-            editingRoomId = roomId;
-            newChatModalTitle.textContent = 'Edit Chat';
-            newChatSubmitBtn.textContent = 'Save Changes';
-            newChatTitleInput.value = room.title || '';
-            newChatIconInput.value = room.icon || '';
-            const existingUrl = room.iconUrl || '';
-            if (existingUrl.startsWith('data:')) {
-                selectedGalleryDataUrl = existingUrl;
-                newChatIconUrlInput.value = '';
-                updateIconPreview(existingUrl);
-                setIconType('image');
-            } else if (existingUrl) {
-                selectedGalleryDataUrl = '';
-                newChatIconUrlInput.value = existingUrl;
-                updateIconPreview(existingUrl);
-                setIconType('image');
-            } else {
-                selectedGalleryDataUrl = '';
-                newChatIconUrlInput.value = '';
-                updateIconPreview('');
-                setIconType('letters');
-            }
-            newChatColorInput.value = room.color || 'indigo';
-            newChatBotToggle.checked = !!room.hasBot;
-            newChatModal.classList.remove('hidden');
-            newChatTitleInput.focus();
-        }
-
-        // New Chat Modal events
-        newChatBtn.addEventListener('click', () => {
-            editingRoomId = null;
-            newChatModalTitle.textContent = 'Create New Chat';
-            newChatSubmitBtn.textContent = 'Create Chat';
-            newChatTitleInput.value = '';
-            newChatIconInput.value = '';
-            newChatIconUrlInput.value = '';
-            newChatIconFileInput.value = '';
-            selectedGalleryDataUrl = '';
-            updateIconPreview('');
-            setIconType('letters');
-            newChatColorInput.value = 'indigo';
-            newChatBotToggle.checked = false;
-            newChatModal.classList.remove('hidden');
-            newChatTitleInput.focus();
-        });
-
-        closeNewChatModalBtn.addEventListener('click', () => newChatModal.classList.add('hidden'));
-        newChatModal.addEventListener('click', (e) => {
-            if (e.target === newChatModal) newChatModal.classList.add('hidden');
-        });
-
-        newChatForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = newChatTitleInput.value.trim();
-            if (!title) return;
-            const icon = newChatIconInput.value.trim().slice(0, 2);
-            const iconUrl = selectedIconType === 'image'
-                ? (selectedGalleryDataUrl || newChatIconUrlInput.value.trim())
-                : '';
-            const color = newChatColorInput.value || 'indigo';
-            const hasBot = newChatBotToggle.checked;
-
-            newChatModal.classList.add('hidden');
-
-            if (editingRoomId) {
-                const existing = roomsMap.get(editingRoomId) || {};
-                const updated = { ...existing, title, icon, iconUrl, color, hasBot };
-                roomsMap.set(editingRoomId, updated);
-                if (isOnline && db) {
-                    try {
-                        await update(ref(db, `chat_rooms/${editingRoomId}`), { title, icon, iconUrl, color, hasBot });
-                    } catch (err) {
-                        console.error('Update chat error:', err);
-                    }
-                }
-                editingRoomId = null;
-                renderChatsList();
-                return;
-            }
-
-            const ownerId = getMyOwnerId();
-            const roomData = { title, icon, iconUrl, color, hasBot, ownerId, createdAt: Date.now() };
-            if (isOnline && db) {
-                try {
-                    const newRoomRef = await push(ref(db, 'chat_rooms'), roomData);
-                    roomsMap.set(newRoomRef.key, roomData);
-                    switchRoom(newRoomRef.key, title);
-                } catch (err) {
-                    console.error('Create chat error:', err);
-                    appendMessage({
-                        isSystem: true,
-                        text: `Could not create chat (${err.code || err.message}).`
-                    });
-                }
-            } else {
-                const localId = `local_${Date.now()}`;
-                roomsMap.set(localId, roomData);
-                switchRoom(localId, title);
-            }
-        });
-
-        // Send a message
-        chatForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const text = messageInput.value.trim();
-            if (!text) return;
-
-            const user = (currentUser?.displayName || currentUser?.email?.split('@')[0] || usernameInput.value.trim() || 'Viewer').slice(0, 24);
-            const timestamp = Date.now();
-            const roomIdAtSend = currentRoomId;
-            messageInput.value = '';
-
-            if (isOnline && db) {
-                try {
-                    await push(ref(db, getRoomMessagesPath(roomIdAtSend)), { user, text, timestamp });
-                } catch (err) {
-                    console.error('Send error:', err);
-                    appendMessage({
-                        isSystem: true,
-                        text: `Could not save message (${err.code || err.message}).`
-                    });
-                }
-            } else {
-                appendMessage({ user, text, timestamp });
-            }
-
-            if (roomsMap.get(roomIdAtSend)?.hasBot) {
-                askBotReply(roomIdAtSend, user, text);
-            }
-        });
-
-        // Clear chat messages (both locally and in Firebase)
-        clearChatBtn.addEventListener('click', async () => {
-            if (isOnline && db) {
-                try {
-                    await remove(ref(db, getRoomMessagesPath(currentRoomId)));
-                } catch (err) {
-                    console.error('Clear error:', err);
-                    appendMessage({
-                        isSystem: true,
-                        text: `Could not clear database (${err.code || err.message}).`
-                    });
-                }
-            }
-            chatMessages.innerHTML = '';
-            renderedMessageIds.clear();
-            appendMessage({
-                isSystem: true,
-                text: 'Chat cleared.'
-            });
-        });
-
-        // Auth modal helpers
-        function setAuthMode(mode) {
-            authMode = mode;
-            authError.classList.add('hidden');
-            if (mode === 'signin') {
-                authModalTitle.textContent = 'Sign In';
-                authSubmitBtn.textContent = 'Sign In';
-                displayNameGroup.classList.add('hidden');
-                tabSignIn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition';
-                tabSignUp.className = 'py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition';
-            } else {
-                authModalTitle.textContent = 'Create Account';
-                authSubmitBtn.textContent = 'Create Account';
-                displayNameGroup.classList.remove('hidden');
-                tabSignUp.className = 'py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition';
-                tabSignIn.className = 'py-1.5 text-xs font-semibold rounded-lg text-zinc-400 hover:text-zinc-200 transition';
-            }
-        }
-
-        function showAuthError(msg) {
-            authError.textContent = msg;
-            authError.classList.remove('hidden');
-        }
-
-        authToggleBtn.addEventListener('click', async () => {
-            if (currentUser && auth) {
-                await signOut(auth);
-            } else {
-                setAuthMode('signin');
-                authModal.classList.remove('hidden');
-            }
-        });
-
-        closeAuthModalBtn.addEventListener('click', () => authModal.classList.add('hidden'));
-        authModal.addEventListener('click', (e) => {
-            if (e.target === authModal) authModal.classList.add('hidden');
-        });
-        tabSignIn.addEventListener('click', () => setAuthMode('signin'));
-        tabSignUp.addEventListener('click', () => setAuthMode('signup'));
-
-        authForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!auth) {
-                showAuthError('Firebase Auth is not initialized.');
-                return;
-            }
-            const email = authEmail.value.trim();
-            const password = authPassword.value;
-            const displayName = authDisplayName.value.trim();
-
-            authError.classList.add('hidden');
-            authSubmitBtn.disabled = true;
-
-            try {
-                if (authMode === 'signin') {
-                    await signInWithEmailAndPassword(auth, email, password);
-                } else {
-                    const cred = await createUserWithEmailAndPassword(auth, email, password);
-                    if (displayName) {
-                        await updateProfile(cred.user, { displayName });
-                        usernameInput.value = displayName;
-                    }
-                }
-                authModal.classList.add('hidden');
-                authForm.reset();
-            } catch (err) {
-                showAuthError(err.message || err.code || 'Authentication failed.');
-            } finally {
-                authSubmitBtn.disabled = false;
-            }
-        });
-
-        // Start app
-        initRealtimeChat();
-
-        // Register Service Worker for PWA support
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch((err) => {
-                    console.warn('Service worker registration failed:', err);
-                });
-            });
-        }
-    </script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+  </script>
 </body>
 </html>
